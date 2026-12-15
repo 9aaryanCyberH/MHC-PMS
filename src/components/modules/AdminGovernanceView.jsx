@@ -164,9 +164,10 @@ export const AdminGovernanceView = () => {
   const [accountSearch, setAccountSearch] = useState('');
   const [roleFilter, setRoleFilter] = useState('All');
 
-  // Audit log filtering
+  // Audit log filtering & detail inspection
   const [auditSearch, setAuditSearch] = useState('');
   const [auditSeverityFilter, setAuditSeverityFilter] = useState('All');
+  const [selectedAuditLog, setSelectedAuditLog] = useState(null);
 
   // Add User / Doctor Modal State
   const [isAddUserModalOpen, setIsAddUserModalOpen] = useState(false);
@@ -242,8 +243,89 @@ export const AdminGovernanceView = () => {
     });
   };
 
-  const handleExportReport = (reportType) => {
-    showToast(`Exporting ${reportType} report to CSV/PDF. Download initiated!`, 'success');
+  const handleExportAuditCsv = () => {
+    if (!filteredAuditLogs || filteredAuditLogs.length === 0) {
+      showToast('No audit log rows match the current filter to export.', 'warning');
+      return;
+    }
+    exportCollectionToCsv('Regulatory_Security_Audit_Log', filteredAuditLogs);
+  };
+
+  const handleExportClinicalCsv = () => {
+    const trends = adminReports?.monthlyTrends || [];
+    if (trends.length === 0) {
+      showToast('No clinical performance data available to export.', 'warning');
+      return;
+    }
+    exportCollectionToCsv('Clinical_Performance_Report', trends);
+  };
+
+  const handleExportMhaAuditPdf = () => {
+    const summary = adminReports?.summary || {};
+    const legal = adminReports?.legalCareCategories || [];
+    const trends = adminReports?.monthlyTrends || [];
+    const generatedAt = new Date().toLocaleString();
+
+    const htmlContent = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>MHA Legal &amp; Clinical Audit Report</title>
+  <style>
+    body { font-family: Arial, sans-serif; color: #0f172a; padding: 32px; line-height: 1.5; }
+    h1 { font-size: 20px; margin: 0 0 4px; }
+    .meta { font-size: 12px; color: #475569; margin-bottom: 24px; }
+    h2 { font-size: 14px; text-transform: uppercase; letter-spacing: 0.05em; border-bottom: 1px solid #cbd5e1; padding-bottom: 4px; margin-top: 24px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 12px; }
+    th, td { border: 1px solid #cbd5e1; padding: 8px 10px; text-align: left; }
+    th { background: #f1f5f9; }
+  </style>
+</head>
+<body>
+  <h1>MHC-PMS — Mental Health Care Act Legal &amp; Clinical Audit</h1>
+  <div class="meta">Generated: ${generatedAt} • Administrator: ${currentUser?.fullName || 'Shounak Sarkar'} (${currentUser?.id || 'ADM-001'})</div>
+  <h2>Executive Summary</h2>
+  <table>
+    <tr><th>Total Treated YTD</th><td>${summary.totalPatientsTreated ?? 'N/A'}</td><th>Bed Occupancy</th><td>${summary.averageBedOccupancy ?? 'N/A'}</td></tr>
+    <tr><th>Active Admissions</th><td>${summary.activeAdmissions ?? 'N/A'}</td><th>Section Care Patients</th><td>${summary.patientsUnderSectionCare ?? 'N/A'}</td></tr>
+  </table>
+  <h2>Mental Health Care Act Legal Provisions</h2>
+  <table>
+    <thead><tr><th>Statutory Section</th><th>Patients</th><th>Share</th></tr></thead>
+    <tbody>
+      ${legal.map(c => `<tr><td>${c.section}</td><td>${c.count}</td><td>${c.percentage}</td></tr>`).join('')}
+    </tbody>
+  </table>
+  <h2>6-Month Consultation &amp; Inpatient Volumes</h2>
+  <table>
+    <thead><tr><th>Month</th><th>Treated</th><th>Admissions</th><th>Discharges</th></tr></thead>
+    <tbody>
+      ${trends.map(t => `<tr><td>${t.month}</td><td>${t.treated}</td><td>${t.admissions}</td><td>${t.discharges ?? '-'}</td></tr>`).join('')}
+    </tbody>
+  </table>
+</body>
+</html>`;
+
+    const printWin = window.open('', '_blank', 'width=900,height=700');
+    if (printWin) {
+      printWin.document.open();
+      printWin.document.write(htmlContent);
+      printWin.document.close();
+      printWin.focus();
+      printWin.print();
+      showToast('MHA Legal Audit PDF print view opened!', 'success');
+    } else {
+      const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `MHA_Legal_Audit_Report_${Date.now()}.html`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+      showToast('Popup blocked — downloaded printable MHA Legal Audit report (.html)!', 'info');
+    }
   };
 
   // Filtered accounts
@@ -347,7 +429,17 @@ export const AdminGovernanceView = () => {
               <span>{isExportingExcel ? 'Exporting...' : 'Export Excel DB'}</span>
             </button>
             <button
-              onClick={() => setIsEditAdminProfileOpen(true)}
+              onClick={() => {
+                setAdminProfileForm({
+                  fullName: currentUser?.fullName || 'Shounak Sarkar',
+                  title: currentUser?.title || 'Healthcare Informatics & Systems Administrator',
+                  department: currentUser?.department || 'IT Systems & Health Records Governance',
+                  email: currentUser?.email || 'shounak.sarkar@mhc-pms.org',
+                  phone: currentUser?.phone || '+91 99201 88776',
+                  avatar: currentUser?.avatar || 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&q=80&w=300'
+                });
+                setIsEditAdminProfileOpen(true);
+              }}
               className="px-3.5 py-2 text-xs font-bold rounded-xl bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 transition flex items-center gap-1.5 shadow-xs cursor-pointer"
             >
               <Edit3 className="w-3.5 h-3.5" />
@@ -546,6 +638,13 @@ export const AdminGovernanceView = () => {
                     </td>
                   </tr>
                 ))}
+                {filteredAccounts.length === 0 && (
+                  <tr>
+                    <td colSpan={7} className="py-8 text-center text-xs text-slate-400">
+                      No user accounts match your current search or role filter.
+                    </td>
+                  </tr>
+                )}
               </tbody>
             </table>
           </div>
@@ -566,14 +665,14 @@ export const AdminGovernanceView = () => {
 
               <div className="flex items-center gap-2">
                 <button
-                  onClick={() => handleExportReport('Clinical Performance CSV')}
+                  onClick={handleExportClinicalCsv}
                   className="px-3.5 py-1.5 bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer shadow-xs"
                 >
                   <FileDown className="w-3.5 h-3.5" />
                   <span>Export CSV</span>
                 </button>
                 <button
-                  onClick={() => handleExportReport('MHA Legal Audit PDF')}
+                  onClick={handleExportMhaAuditPdf}
                   className="px-3.5 py-1.5 bg-amber-400 hover:bg-amber-500 text-slate-950 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer shadow-xs"
                 >
                   <FileSpreadsheet className="w-3.5 h-3.5" />
@@ -991,17 +1090,17 @@ export const AdminGovernanceView = () => {
 
                   <div>
                     <h4 className="text-sm font-bold text-slate-900">{node.name}</h4>
-                    <p className="text-xs text-slate-500">{node.location} • {node.type}</p>
+                    <p className="text-xs text-slate-500">{node.location} • {node.role || node.type || 'Clinic Node'}</p>
                   </div>
 
                   <div className="p-3 bg-white rounded-xl border border-slate-200/60 text-xs space-y-1.5">
                     <div className="flex justify-between">
                       <span className="text-slate-500">Connection:</span>
-                      <span className="font-semibold text-slate-800">{node.connectionSpeed}</span>
+                      <span className="font-semibold text-slate-800">{node.latency ? `${node.latency} latency` : (node.connectionSpeed || 'Connected')}</span>
                     </div>
                     <div className="flex justify-between">
                       <span className="text-slate-500">Records Cached:</span>
-                      <span className="font-semibold text-slate-800">{node.recordsCount.toLocaleString()}</span>
+                      <span className="font-semibold text-slate-800">{(node.recordsInNode ?? node.recordsCount ?? 0).toLocaleString()}</span>
                     </div>
                     <div className="flex justify-between">
                       <span className="text-slate-500">Last Synced:</span>
@@ -1057,7 +1156,7 @@ export const AdminGovernanceView = () => {
               </select>
 
               <button
-                onClick={() => handleExportReport('Regulatory Security Audit Log')}
+                onClick={handleExportAuditCsv}
                 className="px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer shadow-xs"
               >
                 <FileDown className="w-3.5 h-3.5" />
@@ -1093,16 +1192,28 @@ export const AdminGovernanceView = () => {
                       {log.details}
                     </td>
                     <td className="py-3 px-4 font-sans">
-                      <span className={`px-2.5 py-0.5 text-[10px] font-bold rounded-full ${
-                        log.severity === 'Critical' ? 'bg-rose-100 text-rose-800 font-black' :
-                        log.severity === 'Warning' ? 'bg-amber-100 text-amber-800' :
-                        'bg-sky-100 text-sky-800'
-                      }`}>
+                      <button
+                        type="button"
+                        onClick={() => setSelectedAuditLog(log)}
+                        title="Click to inspect full audit event details"
+                        className={`px-2.5 py-0.5 text-[10px] font-bold rounded-full cursor-pointer transition hover:ring-2 hover:ring-offset-1 ${
+                          log.severity === 'Critical' ? 'bg-rose-100 text-rose-800 font-black hover:ring-rose-300' :
+                          log.severity === 'Warning' ? 'bg-amber-100 text-amber-800 hover:ring-amber-300' :
+                          'bg-sky-100 text-sky-800 hover:ring-sky-300'
+                        }`}
+                      >
                         {log.severity}
-                      </span>
+                      </button>
                     </td>
                   </tr>
                 ))}
+                {filteredAuditLogs.length === 0 && (
+                  <tr>
+                    <td colSpan={6} className="py-8 text-center font-sans text-xs text-slate-400">
+                      No audit events match your current search or severity filter.
+                    </td>
+                  </tr>
+                )}
               </tbody>
             </table>
           </div>
@@ -1143,7 +1254,7 @@ export const AdminGovernanceView = () => {
                     </span>
                     <h4 className="font-bold text-slate-900 text-sm">{notice.title}</h4>
                   </div>
-                  <span className="text-[11px] text-slate-400">{notice.timestamp}</span>
+                  <span className="text-[11px] text-slate-400">{notice.timestamp || notice.date}</span>
                 </div>
 
                 <p className="text-xs text-slate-600">{notice.content}</p>
@@ -1169,7 +1280,7 @@ export const AdminGovernanceView = () => {
                 <UserPlus className="w-5 h-5 text-amber-500" />
                 <h3 className="text-base font-bold text-slate-900">Add Staff Account / Doctor Profile</h3>
               </div>
-              <button onClick={() => setIsAddUserModalOpen(false)} className="text-slate-400 font-bold">✕</button>
+              <button type="button" onClick={() => setIsAddUserModalOpen(false)} className="text-slate-400 hover:text-slate-600 font-bold cursor-pointer">✕</button>
             </div>
 
             <form onSubmit={handleCreateUser} className="mt-4 space-y-3">
@@ -1292,7 +1403,7 @@ export const AdminGovernanceView = () => {
                 <Send className="w-5 h-5 text-amber-500" />
                 <h3 className="text-base font-bold text-slate-900">Broadcast Hospital Announcement</h3>
               </div>
-              <button onClick={() => setIsBroadcastModalOpen(false)} className="text-slate-400 font-bold">✕</button>
+              <button type="button" onClick={() => setIsBroadcastModalOpen(false)} className="text-slate-400 hover:text-slate-600 font-bold cursor-pointer">✕</button>
             </div>
 
             <form onSubmit={handleSendBroadcast} className="mt-4 space-y-3">
@@ -1380,12 +1491,13 @@ export const AdminGovernanceView = () => {
                 </div>
                 <div>
                   <h3 className="text-base font-bold text-slate-900">Edit Administrator Profile & Photo</h3>
-                  <p className="text-xs text-slate-500">Universal Authority • Shounak Sarkar (`ADM-001`)</p>
+                  <p className="text-xs text-slate-500">Universal Authority • {currentUser?.fullName || 'Shounak Sarkar'} ({currentUser?.id || 'ADM-001'})</p>
                 </div>
               </div>
               <button
+                type="button"
                 onClick={() => setIsEditAdminProfileOpen(false)}
-                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 transition"
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 transition cursor-pointer"
               >
                 ✕
               </button>
@@ -1513,8 +1625,9 @@ export const AdminGovernanceView = () => {
                 </div>
               </div>
               <button
+                type="button"
                 onClick={() => setIsEditUserAccountModalOpen(false)}
-                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 transition"
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 transition cursor-pointer"
               >
                 ✕
               </button>
@@ -1609,6 +1722,85 @@ export const AdminGovernanceView = () => {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+      {/* ========================================================================= */}
+      {/* MODAL: AUDIT TRAIL EVENT DETAIL INSPECTOR */}
+      {/* ========================================================================= */}
+      {selectedAuditLog && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-xs animate-in fade-in">
+          <div className="bg-white rounded-3xl p-6 sm:p-7 max-w-lg w-full shadow-2xl border border-slate-200 text-xs space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+              <div className="flex items-center gap-2.5">
+                <div className="p-2 rounded-xl bg-sky-50 text-sky-600">
+                  <ShieldAlert className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="text-base font-bold text-slate-900">Audit Event Inspector</h3>
+                  <p className="text-xs text-slate-500 font-mono">{selectedAuditLog.id} • {selectedAuditLog.timestamp}</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedAuditLog(null)}
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 transition cursor-pointer"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="space-y-3">
+              <div className="grid grid-cols-2 gap-3">
+                <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200/80">
+                  <p className="text-[10px] font-bold uppercase text-slate-400">Authorized Actor</p>
+                  <p className="font-bold text-slate-900 mt-0.5">{selectedAuditLog.user}</p>
+                </div>
+                <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200/80">
+                  <p className="text-[10px] font-bold uppercase text-slate-400">Severity Level</p>
+                  <span className={`inline-block mt-1 px-2.5 py-0.5 text-[10px] font-bold rounded-full ${
+                    selectedAuditLog.severity === 'Critical' ? 'bg-rose-100 text-rose-800 font-black' :
+                    selectedAuditLog.severity === 'Warning' ? 'bg-amber-100 text-amber-800' :
+                    'bg-sky-100 text-sky-800'
+                  }`}>
+                    {selectedAuditLog.severity}
+                  </span>
+                </div>
+              </div>
+
+              <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200/80">
+                <p className="text-[10px] font-bold uppercase text-slate-400">Event Type</p>
+                <p className="font-bold text-slate-800 mt-0.5">{selectedAuditLog.eventType}</p>
+              </div>
+
+              <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80">
+                <p className="text-[10px] font-bold uppercase text-slate-400 mb-1">Full Compliance &amp; Event Details</p>
+                <p className="text-slate-700 leading-relaxed whitespace-pre-wrap break-words">{selectedAuditLog.details}</p>
+              </div>
+            </div>
+
+            <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  const nextFilter = auditSeverityFilter === selectedAuditLog.severity ? 'All' : selectedAuditLog.severity;
+                  setAuditSeverityFilter(nextFilter);
+                  setSelectedAuditLog(null);
+                }}
+                className="px-3.5 py-2 rounded-xl font-bold text-sky-800 bg-sky-50 hover:bg-sky-100 border border-sky-200 transition cursor-pointer"
+              >
+                {auditSeverityFilter === selectedAuditLog.severity
+                  ? 'Clear Severity Filter (Show All)'
+                  : `Filter Table by "${selectedAuditLog.severity}"`}
+              </button>
+              <button
+                type="button"
+                onClick={() => setSelectedAuditLog(null)}
+                className="px-4 py-2 rounded-xl font-bold text-slate-950 bg-amber-400 hover:bg-amber-500 transition cursor-pointer"
+              >
+                Close
+              </button>
+            </div>
           </div>
         </div>
       )}

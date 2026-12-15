@@ -94,9 +94,11 @@ export const AarogyamLogo = ({
             <span className={`font-black tracking-tight ${isDark ? 'text-white' : 'text-slate-950'} ${currentSize.text}`} style={{ fontFamily: "'Google Sans', 'Product Sans', 'Roboto', sans-serif" }}>
               Aarogyam
             </span>
-            <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-md bg-amber-100 text-amber-900 border border-amber-300">
-              {subtitle}
-            </span>
+            {subtitle && (
+              <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-md bg-amber-100 text-amber-900 border border-amber-300">
+                {subtitle}
+              </span>
+            )}
           </div>
           <span className={`font-medium ${isDark ? 'text-amber-300/80' : 'text-slate-500'} ${currentSize.sub}`}>
             Specialist Mental Healthcare

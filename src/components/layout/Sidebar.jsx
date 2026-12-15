@@ -215,21 +215,6 @@ export const Sidebar = ({ isMobileOpen, setIsMobileOpen }) => {
 
   const navSections = getNavSections();
 
-  const getRoleHeaderMeta = () => {
-    switch (currentRole) {
-      case 'admin':
-        return { tag: 'SYSTEM ADMIN', color: 'bg-purple-500/20 text-purple-300 border-purple-500/30' };
-      case 'doctor':
-        return { tag: 'DOCTOR PORTAL', color: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30' };
-      case 'receptionist':
-        return { tag: 'FRONT DESK', color: 'bg-sky-500/20 text-sky-300 border-sky-500/30' };
-      default:
-        return { tag: 'PATIENT PORTAL', color: 'bg-amber-100 text-amber-900 border-amber-300 font-bold' };
-    }
-  };
-
-  const roleHeaderMeta = getRoleHeaderMeta();
-
   return (
     <>
       {/* Mobile backdrop */}
@@ -246,7 +231,7 @@ export const Sidebar = ({ isMobileOpen, setIsMobileOpen }) => {
       `}>
         {/* Brand Header with Close Sidebar Button */}
         <div className="h-20 px-5 flex items-center justify-between border-b border-slate-100 bg-white">
-          <AarogyamLogo size="sm" subtitle={roleHeaderMeta.tag} />
+          <AarogyamLogo size="sm" subtitle={null} />
 
           {/* Close Sidebar Button (Desktop & Mobile) */}
           <button

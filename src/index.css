@@ -88,3 +88,37 @@
   transform: translateY(-2px);
   box-shadow: 0 12px 28px -6px rgba(15, 23, 42, 0.08), 0 4px 10px -2px rgba(15, 23, 42, 0.04);
 }
+
+/* Global tactile bubble effect for all interactive buttons on hover and click */
+button:not(:disabled),
+[role="button"]:not([aria-disabled="true"]) {
+  transition:
+    scale 0.28s cubic-bezier(0.34, 1.56, 0.64, 1),
+    box-shadow 0.25s ease,
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease,
+    opacity 0.2s ease;
+}
+
+button:not(:disabled):hover,
+[role="button"]:not([aria-disabled="true"]):hover {
+  scale: 1.035;
+  box-shadow: 0 8px 20px -6px rgba(15, 23, 42, 0.16), 0 0 0 3px rgba(99, 102, 241, 0.12);
+}
+
+button:not(:disabled):active,
+[role="button"]:not([aria-disabled="true"]):active {
+  scale: 0.93;
+  box-shadow: 0 3px 10px -2px rgba(15, 23, 42, 0.14), 0 0 0 6px rgba(99, 102, 241, 0.18);
+  transition-duration: 0.09s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button:not(:disabled):hover,
+  button:not(:disabled):active,
+  [role="button"]:not([aria-disabled="true"]):hover,
+  [role="button"]:not([aria-disabled="true"]):active {
+    scale: 1;
+  }
+}

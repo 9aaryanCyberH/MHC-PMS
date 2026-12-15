@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
 import { mockDoctors } from '../data/mockDoctors';
 import { initialAppointments } from '../data/mockAppointments';
 import { mockPatients } from '../data/mockMedicalRecords';
@@ -197,7 +197,8 @@ export const AppProvider = ({ children }) => {
   const [switchNotice, setSwitchNotice] = useState('');
 
   // Toast notification
-  const [toast, setToast] = useState({ show: false, message: '', type: 'success' });
+  const [toast, setToast] = useState({ show: false, message: '', type: 'success', emailNotification: null });
+  const toastTimerRef = useRef(null);
 
   // Multi-patient profiles dictionary
   const [patientProfiles, setPatientProfiles] = useState(() => {
@@ -669,11 +670,29 @@ export const AppProvider = ({ children }) => {
     localStorage.setItem('mhc_lab_records', JSON.stringify(labRecords));
   }, [labRecords]);
 
-  const showToast = (message, type = 'success') => {
-    setToast({ show: true, message, type });
-    setTimeout(() => {
-      setToast({ show: false, message: '', type: 'success' });
-    }, 4000);
+  const dismissToast = () => {
+    if (toastTimerRef.current) {
+      clearTimeout(toastTimerRef.current);
+      toastTimerRef.current = null;
+    }
+    setToast({ show: false, message: '', type: 'success', emailNotification: null });
+  };
+
+  const showToast = (message, type = 'success', options = {}) => {
+    if (toastTimerRef.current) {
+      clearTimeout(toastTimerRef.current);
+    }
+    setToast({
+      show: true,
+      message,
+      type,
+      emailNotification: options.emailNotification || null
+    });
+    const duration = options.duration || (options.emailNotification ? 5500 : 4000);
+    toastTimerRef.current = setTimeout(() => {
+      setToast({ show: false, message: '', type: 'success', emailNotification: null });
+      toastTimerRef.current = null;
+    }, duration);
   };
 
   // Log system audit event (Structured Chart 0.6.4 System Log & History Management)
@@ -1864,15 +1883,33 @@ export const AppProvider = ({ children }) => {
 
   // Admin: User Account Management (Activate / Deactivate)
   const toggleUserAccountStatus = (userId) => {
-    setUserAccounts(prev => prev.map(acc => {
-      if (acc.id === userId) {
-        const nextStatus = acc.status === 'Active' ? 'Deactivated' : 'Active';
-        showToast(`Account ${acc.id} (${acc.name}) is now ${nextStatus}.`, nextStatus === 'Active' ? 'success' : 'warning');
-        logSystemEvent('Account Status Change', `Administrator toggled ${acc.name} (${acc.id}) status to ${nextStatus}`, nextStatus === 'Active' ? 'Info' : 'Warning');
-        return { ...acc, status: nextStatus };
-      }
-      return acc;
-    }));
+    const targetAcc = userAccounts.find(acc => acc.id === userId);
+    if (!targetAcc) return;
+
+    const nextStatus = targetAcc.status === 'Active' ? 'Deactivated' : 'Active';
+    setUserAccounts(prev => prev.map(acc =>
+      acc.id === userId ? { ...acc, status: nextStatus } : acc
+    ));
+
+    if (nextStatus === 'Active') {
+      showToast(
+        `Account activated successfully — ${targetAcc.name} (${targetAcc.id})`,
+        'success',
+        { emailNotification: targetAcc.email }
+      );
+    } else {
+      showToast(
+        `Account deactivated successfully — ${targetAcc.name} (${targetAcc.id})`,
+        'warning',
+        { emailNotification: targetAcc.email }
+      );
+    }
+
+    logSystemEvent(
+      'Account Status Change',
+      `Administrator toggled ${targetAcc.name} (${targetAcc.id}) status to ${nextStatus}`,
+      nextStatus === 'Active' ? 'Info' : 'Warning'
+    );
   };
 
   // Structured Chart 0.6.1: Cross-Clinic Data Synchronization Management
@@ -2193,6 +2230,7 @@ export const AppProvider = ({ children }) => {
         toggleSidebar: () => setIsSidebarCollapsed(prev => !prev),
         toast,
         showToast,
+        dismissToast,
         firebaseConfig,
         firebaseSyncStatus,
         updateFirebaseConfiguration,
