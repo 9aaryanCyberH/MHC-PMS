@@ -45,6 +45,33 @@ export const LandingView = () => {
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [selectedSearchCategory, setSelectedSearchCategory] = useState('All');
   const searchContainerRef = useRef(null);
+  const heroSectionRef = useRef(null);
+  const heroRafRef = useRef(null);
+  const [isHeroHovered, setIsHeroHovered] = useState(false);
+
+  const handleHeroMouseMove = (e) => {
+    const el = heroSectionRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+    const nx = rect.width ? x / rect.width : 0.5;
+    const ny = rect.height ? y / rect.height : 0.5;
+
+    if (heroRafRef.current) cancelAnimationFrame(heroRafRef.current);
+    heroRafRef.current = requestAnimationFrame(() => {
+      el.style.setProperty('--mouse-x', `${x}px`);
+      el.style.setProperty('--mouse-y', `${y}px`);
+      el.style.setProperty('--mouse-nx', nx.toFixed(4));
+      el.style.setProperty('--mouse-ny', ny.toFixed(4));
+    });
+  };
+
+  useEffect(() => {
+    return () => {
+      if (heroRafRef.current) cancelAnimationFrame(heroRafRef.current);
+    };
+  }, []);
 
   useEffect(() => {
     const handleClickOutside = (event) => {
@@ -682,11 +709,51 @@ export const LandingView = () => {
       {/* ========================================================================= */}
       {/* 3. APOLLO HERO BANNER WITH SMART SEARCH */}
       {/* ========================================================================= */}
-      <section className="relative bg-slate-950 text-white pt-14 pb-20 md:pt-20 md:pb-28 overflow-hidden border-b border-slate-800">
-        
-        {/* Soft Ambient Gemini Glow */}
-        <div className="absolute right-0 top-0 w-96 h-96 rounded-full bg-amber-500/10 blur-3xl pointer-events-none" />
-        <div className="absolute left-1/4 bottom-0 w-80 h-80 rounded-full bg-amber-400/15 blur-3xl pointer-events-none" />
+      <section
+        ref={heroSectionRef}
+        onMouseEnter={() => setIsHeroHovered(true)}
+        onMouseLeave={() => setIsHeroHovered(false)}
+        onMouseMove={handleHeroMouseMove}
+        className="relative bg-slate-950 text-white pt-14 pb-20 md:pt-20 md:pb-28 overflow-hidden border-b border-slate-800"
+      >
+        {/* Animated Ambient Gradient Orbs with Subtle Mouse Parallax */}
+        <div
+          className="absolute right-0 top-0 w-[28rem] h-[28rem] rounded-full bg-amber-500/12 blur-3xl pointer-events-none transition-transform duration-700 ease-out"
+          style={{
+            transform: 'translate3d(calc((var(--mouse-nx, 0.5) - 0.5) * -36px), calc((var(--mouse-ny, 0.5) - 0.5) * -28px), 0)'
+          }}
+        >
+          <div className="w-full h-full rounded-full bg-amber-500/10 animate-hero-drift" />
+        </div>
+        <div
+          className="absolute left-1/4 bottom-0 w-96 h-96 rounded-full bg-amber-400/15 blur-3xl pointer-events-none transition-transform duration-700 ease-out"
+          style={{
+            transform: 'translate3d(calc((var(--mouse-nx, 0.5) - 0.5) * 42px), calc((var(--mouse-ny, 0.5) - 0.5) * 30px), 0)'
+          }}
+        >
+          <div className="w-full h-full rounded-full bg-indigo-500/10 animate-hero-drift-reverse" />
+        </div>
+
+        {/* Interactive Cursor Spotlight Gradient */}
+        <div
+          className="absolute inset-0 pointer-events-none transition-opacity duration-500"
+          style={{
+            opacity: isHeroHovered ? 1 : 0.35,
+            background: 'radial-gradient(640px circle at var(--mouse-x, 50%) var(--mouse-y, 42%), rgba(251, 191, 36, 0.16), rgba(99, 102, 241, 0.08) 42%, transparent 72%)'
+          }}
+        />
+
+        {/* Subtle Shimmer Grid Revealed Around Cursor */}
+        <div
+          className="absolute inset-0 pointer-events-none transition-opacity duration-500"
+          style={{
+            opacity: isHeroHovered ? 0.45 : 0.12,
+            backgroundImage: 'radial-gradient(rgba(251, 191, 36, 0.32) 1px, transparent 1px)',
+            backgroundSize: '28px 28px',
+            WebkitMaskImage: 'radial-gradient(340px circle at var(--mouse-x, 50%) var(--mouse-y, 42%), black 10%, transparent 75%)',
+            maskImage: 'radial-gradient(340px circle at var(--mouse-x, 50%) var(--mouse-y, 42%), black 10%, transparent 75%)'
+          }}
+        />
 
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
           <div className="max-w-3xl mx-auto text-center">

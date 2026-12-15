@@ -121,4 +121,35 @@ button:not(:disabled):active,
   [role="button"]:not([aria-disabled="true"]):active {
     scale: 1;
   }
+  .animate-hero-drift,
+  .animate-hero-drift-reverse {
+    animation: none !important;
+  }
+}
+
+/* Smooth ambient drift for LandingView hero gradient orbs */
+@keyframes hero-drift {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(28px, -22px, 0) scale(1.08);
+  }
+}
+
+@keyframes hero-drift-reverse {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(-26px, 20px, 0) scale(1.06);
+  }
+}
+
+.animate-hero-drift {
+  animation: hero-drift 14s ease-in-out infinite;
+}
+
+.animate-hero-drift-reverse {
+  animation: hero-drift-reverse 18s ease-in-out infinite;
 }

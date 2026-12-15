@@ -82,7 +82,7 @@ export const Sidebar = ({ isMobileOpen, setIsMobileOpen }) => {
     if (currentRole === 'doctor') {
       return [
         {
-          title: 'CLINICAL USE CASES',
+          title: 'CLINICAL SUITE',
           items: [
             { id: 'doc-queue', label: 'Consultation Queue', icon: Clock, badge: upcomingCount > 0 ? upcomingCount : null },
             { id: 'doc-patients', label: 'Psychiatric EHR Dossiers', icon: FileText },
@@ -93,15 +93,15 @@ export const Sidebar = ({ isMobileOpen, setIsMobileOpen }) => {
           ]
         },
         {
-          title: 'HOSPITAL EHR & DATABASE',
+          title: 'HOSPITAL & EHR',
           items: [
-            { id: 'records', label: 'EHR Records (Excel Database)', icon: FileSpreadsheet, highlight: true },
+            { id: 'records', label: 'EHR Records (Excel)', icon: FileSpreadsheet, highlight: true },
             { id: 'doc-sync', label: 'Cloud & Database Sync', icon: RefreshCw },
             { id: 'doctors', label: 'Specialist Directory', icon: Users }
           ]
         },
         {
-          title: 'ACCOUNT & IDENTITY',
+          title: 'ACCOUNT',
           items: [
             { id: 'profile', label: 'Doctor Profile & Photo', icon: User }
           ]
@@ -112,25 +112,25 @@ export const Sidebar = ({ isMobileOpen, setIsMobileOpen }) => {
     if (currentRole === 'receptionist') {
       return [
         {
-          title: 'FRONT DESK USE CASES',
+          title: 'FRONT DESK',
           items: [
             { id: 'rec-schedule', label: 'Book & Cancel Appointments', icon: CalendarPlus, badge: upcomingCount > 0 ? upcomingCount : null },
-            { id: 'rec-patients', label: 'Create & Add Patient Records', icon: Users },
+            { id: 'rec-patients', label: 'Patient Intake & Records', icon: Users },
             { id: 'rec-visitors', label: 'Visitor Details & Lounge', icon: UserCheck },
-            { id: 'rec-billing', label: 'Process Patient Payments', icon: CreditCard },
-            { id: 'rec-counselling', label: 'Allot Counselling Sessions', icon: HeartHandshake }
+            { id: 'rec-billing', label: 'Payments & Billing', icon: CreditCard },
+            { id: 'rec-counselling', label: 'Counselling Sessions', icon: HeartHandshake }
           ]
         },
         {
-          title: 'HOSPITAL EHR & DATABASE',
+          title: 'HOSPITAL & EHR',
           items: [
-            { id: 'records', label: 'EHR Records (Excel Database)', icon: FileSpreadsheet, highlight: true },
+            { id: 'records', label: 'EHR Records (Excel)', icon: FileSpreadsheet, highlight: true },
             { id: 'rec-sync', label: 'Cloud & Database Sync', icon: RefreshCw },
             { id: 'doctors', label: 'Specialist Directory', icon: Stethoscope }
           ]
         },
         {
-          title: 'ACCOUNT & IDENTITY',
+          title: 'ACCOUNT',
           items: [
             { id: 'profile', label: 'Front Desk Profile & Photo', icon: User }
           ]
@@ -141,24 +141,24 @@ export const Sidebar = ({ isMobileOpen, setIsMobileOpen }) => {
     if (currentRole === 'admin') {
       return [
         {
-          title: 'ADMIN GOVERNANCE USE CASES',
+          title: 'GOVERNANCE',
           items: [
             { id: 'adm-accounts', label: 'User Account Governance', icon: UserCog },
-            { id: 'adm-reports', label: 'Clinical & Legal Reports (MHA)', icon: BarChart3 },
+            { id: 'adm-reports', label: 'Clinical & Legal Reports', icon: BarChart3 },
             { id: 'adm-sync', label: 'Cloud & Database Sync', icon: RefreshCw },
             { id: 'adm-audit', label: 'Security & Audit Trail', icon: ShieldAlert, highlight: true },
             { id: 'adm-broadcasts', label: 'Broadcast Announcements', icon: BellRing }
           ]
         },
         {
-          title: 'HOSPITAL EHR & DATABASE',
+          title: 'HOSPITAL & EHR',
           items: [
-            { id: 'records', label: 'EHR Records (Excel Database)', icon: FileSpreadsheet, highlight: true },
+            { id: 'records', label: 'EHR Records (Excel)', icon: FileSpreadsheet, highlight: true },
             { id: 'doctors', label: 'Specialist Directory', icon: Stethoscope }
           ]
         },
         {
-          title: 'ACCOUNT & IDENTITY',
+          title: 'ACCOUNT',
           items: [
             { id: 'profile', label: 'Admin Profile & Photo', icon: User }
           ]
@@ -226,60 +226,34 @@ export const Sidebar = ({ isMobileOpen, setIsMobileOpen }) => {
       )}
 
       <aside className={`
-        fixed top-0 bottom-0 left-0 z-40 w-72 bg-white text-slate-800 flex flex-col border-r border-slate-200/90 shadow-sm transition-all duration-300 ease-in-out
+        fixed top-0 bottom-0 left-0 z-40 w-72 bg-white text-slate-700 flex flex-col border-r border-slate-200/80 transition-all duration-300 ease-in-out
         ${isMobileOpen ? 'translate-x-0' : isSidebarCollapsed ? '-translate-x-full' : 'translate-x-0'}
       `}>
-        {/* Brand Header with Close Sidebar Button */}
-        <div className="h-20 px-5 flex items-center justify-between border-b border-slate-100 bg-white">
-          <AarogyamLogo size="sm" subtitle={null} />
+        {/* Brand Header with Collapse Button */}
+        <div className="h-16 px-5 flex items-center justify-between border-b border-slate-100">
+          <AarogyamLogo size="sm" variant="light" subtitle={null} />
 
-          {/* Close Sidebar Button (Desktop & Mobile) */}
           <button
             onClick={handleCloseSidebar}
-            className="p-1.5 rounded-xl text-slate-400 hover:text-slate-800 hover:bg-slate-100 transition cursor-pointer"
+            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition cursor-pointer"
             title="Close sidebar navigation"
             aria-label="Close sidebar"
           >
-            <PanelLeftClose className="w-5 h-5 hidden lg:block" />
-            <X className="w-5 h-5 lg:hidden" />
+            <PanelLeftClose className="w-4 h-4 hidden lg:block" />
+            <X className="w-4 h-4 lg:hidden" />
           </button>
         </div>
 
-        {/* User Mini Card */}
-        <div 
-          onClick={() => handleNav('profile')}
-          className="mx-4 my-3.5 p-3 rounded-2xl bg-amber-50/60 hover:bg-amber-100/70 border border-amber-200/80 flex items-center gap-3 shadow-2xs cursor-pointer group transition"
-          title="Click to view and edit your profile & photo"
-        >
-          <img 
-            src={currentUser?.avatar || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&q=80&w=200'} 
-            alt={currentUser?.fullName || currentUser?.name || 'User'} 
-            className="w-11 h-11 rounded-full object-cover border-2 border-amber-400 shadow-xs shrink-0 group-hover:scale-105 transition"
-          />
-          <div className="min-w-0 flex-1">
-            <h4 className="text-xs font-bold text-slate-900 truncate group-hover:text-amber-950 transition">{currentUser?.fullName || currentUser?.name}</h4>
-            <div className="flex items-center gap-1.5 mt-0.5">
-              <span className="text-[10px] text-slate-600 font-mono bg-white px-1.5 py-0.5 rounded border border-slate-200 shrink-0">
-                {currentUser?.id}
-              </span>
-              <span className="text-[10px] text-amber-700 font-bold truncate capitalize">
-                {currentRole} Portal
-              </span>
-            </div>
-          </div>
-          <Edit3 className="w-3.5 h-3.5 text-amber-700 opacity-60 group-hover:opacity-100 transition shrink-0" />
-        </div>
-
         {/* Navigation List */}
-        <nav className="flex-1 overflow-y-auto px-4 py-2 space-y-5 scrollbar-thin">
+        <nav className="flex-1 overflow-y-auto px-3.5 py-4 space-y-6 scrollbar-thin">
           {navSections.map((section, idx) => (
             <div key={idx}>
               {section.title && (
-                <p className="px-3 text-[10px] font-bold tracking-wider text-slate-400 uppercase mb-1.5">
+                <p className="px-2.5 text-[11px] font-semibold tracking-wider text-slate-400 uppercase mb-2">
                   {section.title}
                 </p>
               )}
-              <div className="space-y-1">
+              <div className="space-y-0.5">
                 {section.items.map((item) => {
                   const Icon = item.icon;
                   const isActive = activeTab === item.id;
@@ -288,34 +262,27 @@ export const Sidebar = ({ isMobileOpen, setIsMobileOpen }) => {
                       key={item.id}
                       onClick={() => handleNav(item.id)}
                       className={`
-                        w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-medium transition-all group cursor-pointer
+                        w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-[13px] transition-colors group cursor-pointer
                         ${isActive 
-                          ? 'bg-amber-400 text-slate-950 shadow-sm shadow-amber-400/20 font-bold' 
-                          : item.highlight
-                          ? 'text-amber-900 hover:bg-amber-50 bg-amber-50/50 border border-amber-200/60 font-semibold'
-                          : 'text-slate-600 hover:bg-slate-100 hover:text-slate-950 font-medium'
+                          ? 'bg-slate-100 text-slate-950 font-semibold' 
+                          : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900 font-medium'
                         }
                       `}
                     >
                       <div className="flex items-center gap-3 min-w-0">
-                        <Icon className={`w-4 h-4 shrink-0 transition-transform group-hover:scale-110 ${
-                          isActive ? 'text-slate-950' : item.highlight ? 'text-amber-600' : 'text-slate-400'
+                        <Icon className={`w-[18px] h-[18px] shrink-0 transition-colors ${
+                          isActive ? 'text-slate-900' : 'text-slate-400 group-hover:text-slate-600'
                         }`} />
                         <span className="truncate">{item.label}</span>
                       </div>
 
-                      <div className="flex items-center gap-1.5">
-                        {item.badge && (
-                          <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-bold ${
-                            isActive ? 'bg-slate-950 text-amber-300' : 'bg-amber-100 text-amber-900 border border-amber-300'
-                          }`}>
-                            {item.badge}
-                          </span>
-                        )}
-                        <ChevronRight className={`w-3 h-3 text-slate-400 group-hover:text-slate-600 transition-transform ${
-                          isActive ? 'text-slate-950 translate-x-0.5' : 'opacity-0 group-hover:opacity-100'
-                        }`} />
-                      </div>
+                      {item.badge && (
+                        <span className={`text-[11px] px-2 py-0.5 rounded-full font-semibold ${
+                          isActive ? 'bg-slate-200 text-slate-800' : 'bg-slate-100 text-slate-600'
+                        }`}>
+                          {item.badge}
+                        </span>
+                      )}
                     </button>
                   );
                 })}
@@ -324,14 +291,33 @@ export const Sidebar = ({ isMobileOpen, setIsMobileOpen }) => {
           ))}
         </nav>
 
-        {/* Footer: Secure Logout */}
-        <div className="p-4 border-t border-slate-100 bg-slate-50/70">
+        {/* Minimalist Footer: User Profile & Sign Out */}
+        <div className="p-3.5 border-t border-slate-100 flex items-center gap-2">
           <button
+            type="button"
+            onClick={() => handleNav('profile')}
+            className="flex-1 min-w-0 flex items-center gap-2.5 p-2 rounded-xl hover:bg-slate-50 transition text-left cursor-pointer group"
+            title="View & edit profile"
+          >
+            <img 
+              src={currentUser?.avatar || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&q=80&w=200'} 
+              alt={currentUser?.fullName || currentUser?.name || 'User'} 
+              className="w-8 h-8 rounded-full object-cover border border-slate-200 shrink-0"
+            />
+            <div className="min-w-0 flex-1">
+              <p className="text-xs font-semibold text-slate-900 truncate">{currentUser?.fullName || currentUser?.name}</p>
+              <p className="text-[11px] text-slate-400 truncate capitalize">{currentRole} • {currentUser?.id}</p>
+            </div>
+          </button>
+
+          <button
+            type="button"
             onClick={logout}
-            className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl text-xs font-bold text-rose-600 hover:bg-rose-50 border border-rose-200 transition cursor-pointer shadow-2xs"
+            title="Sign Out"
+            aria-label="Sign Out"
+            className="p-2 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer shrink-0"
           >
             <LogOut className="w-4 h-4" />
-            <span>Sign Out</span>
           </button>
         </div>
       </aside>
