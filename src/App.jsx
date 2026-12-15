@@ -117,25 +117,25 @@ const MainLayout = () => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col selection:bg-indigo-600 selection:text-white">
+    <div className="min-h-screen bg-slate-200/55 flex flex-col selection:bg-indigo-600 selection:text-white">
       <div className="flex flex-1">
         {/* Left Navigation Sidebar */}
         <Sidebar isMobileOpen={isMobileOpen} setIsMobileOpen={setIsMobileOpen} />
 
-        {/* Main Application Area (expands full width when sidebar is collapsed) */}
-        <div className={`flex-1 flex flex-col min-w-0 transition-all duration-300 ${
-          isSidebarCollapsed ? 'lg:pl-0' : 'lg:pl-72'
-        }`}>
+        {/* Main Application Area */}
+        <div className="flex-1 flex flex-col min-w-0 lg:pl-[19rem]">
           {/* Top Bar / Header */}
           <Header setIsMobileOpen={setIsMobileOpen} />
 
           {/* Primary View Area */}
-          <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">
-            {renderActiveModule()}
+          <main className="flex-1 mx-2 my-2 lg:mx-4 lg:my-3 p-4 sm:p-6 lg:p-7 bg-white/95 border border-slate-200/90 rounded-3xl shadow-[0_12px_32px_-8px_rgba(15,23,42,0.14),0_4px_12px_-4px_rgba(15,23,42,0.08)]">
+            <div className="max-w-7xl w-full mx-auto">
+              {renderActiveModule()}
+            </div>
           </main>
 
           {/* Footer */}
-          <footer className="border-t border-slate-200/80 bg-white py-4 px-6 text-center text-xs text-slate-500 flex flex-col sm:flex-row items-center justify-between gap-2">
+          <footer className="mx-2 mb-2 lg:mx-4 lg:mb-3 rounded-2xl border border-slate-200/90 bg-white/95 py-4 px-6 text-center text-xs text-slate-500 flex flex-col sm:flex-row items-center justify-between gap-2 shadow-[0_8px_24px_-8px_rgba(15,23,42,0.08)]">
             <p>
               <strong>MHC-PMS</strong> — Mental Health Care Patient Management System
             </p>

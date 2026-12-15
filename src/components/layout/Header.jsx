@@ -115,8 +115,8 @@ export const Header = ({ setIsMobileOpen }) => {
   });
 
   return (
-    <header className="sticky top-0 z-30 h-16 bg-white/95 backdrop-blur-md border-b border-slate-200/80 px-4 sm:px-6 flex items-center justify-between shadow-xs">
-      {/* Left side: Hamburger + Open Sidebar (when collapsed) + Page Title */}
+    <header className="sticky top-0 lg:top-3 z-30 h-16 bg-white/95 backdrop-blur-md border-b lg:border border-slate-200/90 lg:mx-4 lg:mt-3 lg:rounded-2xl px-4 sm:px-6 flex items-center justify-between shadow-[0_10px_28px_-8px_rgba(15,23,42,0.12),0_4px_10px_-4px_rgba(15,23,42,0.06)]">
+      {/* Left side: Hamburger (mobile) + Role & Page Title */}
       <div className="flex items-center gap-3">
         {/* Mobile menu toggle */}
         <button
@@ -127,24 +127,9 @@ export const Header = ({ setIsMobileOpen }) => {
           <Menu className="w-5 h-5" />
         </button>
 
-        {/* Desktop Open Sidebar button if collapsed */}
-        {isSidebarCollapsed && (
-          <button
-            onClick={() => setIsSidebarCollapsed(false)}
-            className="hidden lg:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 text-xs font-bold transition shadow-xs cursor-pointer"
-            title="Open sidebar navigation"
-          >
-            <PanelLeftOpen className="w-4 h-4" />
-            <span>Open Sidebar</span>
-          </button>
-        )}
-
         <div>
           <div className="flex items-center gap-2">
-            <span className="text-xs text-amber-500 font-black tracking-tight hidden sm:inline">Aarogyam</span>
-            <span className="text-xs text-slate-300 hidden sm:inline">/</span>
-            <div className={`hidden sm:inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md border text-[11px] font-bold uppercase tracking-wider ${activeRoleMeta.badgeClass}`}>
-              <RoleIcon className="w-3 h-3" />
+            <div className={`hidden sm:inline-flex items-center px-2 py-0.5 rounded-md border text-[11px] font-bold uppercase tracking-wider ${activeRoleMeta.badgeClass}`}>
               <span>{activeRoleMeta.label}</span>
             </div>
           </div>

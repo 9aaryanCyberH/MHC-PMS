@@ -72,11 +72,6 @@ export const Sidebar = ({ isMobileOpen, setIsMobileOpen }) => {
     if (setIsMobileOpen) setIsMobileOpen(false);
   };
 
-  const handleCloseSidebar = () => {
-    if (setIsMobileOpen) setIsMobileOpen(false);
-    setIsSidebarCollapsed(true);
-  };
-
   // Define role-specific navigation menus with explicit use case features
   const getNavSections = () => {
     if (currentRole === 'doctor') {
@@ -226,22 +221,22 @@ export const Sidebar = ({ isMobileOpen, setIsMobileOpen }) => {
       )}
 
       <aside className={`
-        fixed top-0 bottom-0 left-0 z-40 w-72 bg-white text-slate-700 flex flex-col border-r border-slate-200/80 transition-all duration-300 ease-in-out
-        ${isMobileOpen ? 'translate-x-0' : isSidebarCollapsed ? '-translate-x-full' : 'translate-x-0'}
+        fixed top-0 bottom-0 left-0 lg:top-3 lg:bottom-3 lg:left-3 z-40 w-72 bg-white text-slate-700 flex flex-col border-r lg:border border-slate-200/90 lg:rounded-3xl shadow-[0_12px_32px_-8px_rgba(15,23,42,0.14),0_4px_12px_-4px_rgba(15,23,42,0.08)] overflow-hidden transition-transform duration-300 ease-in-out
+        ${isMobileOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}
       `}>
-        {/* Brand Header with Collapse Button */}
-        <div className="h-16 px-5 flex items-center justify-between border-b border-slate-100">
-          <AarogyamLogo size="sm" variant="light" subtitle={null} />
+        {/* Brand Header */}
+        <div className="h-22 px-5 flex items-center justify-between border-b border-slate-200/80">
+          <AarogyamLogo size="lg" variant="light" subtitle={null} />
 
-          <button
-            onClick={handleCloseSidebar}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition cursor-pointer"
-            title="Close sidebar navigation"
-            aria-label="Close sidebar"
-          >
-            <PanelLeftClose className="w-4 h-4 hidden lg:block" />
-            <X className="w-4 h-4 lg:hidden" />
-          </button>
+          {setIsMobileOpen && (
+            <button
+              onClick={() => setIsMobileOpen(false)}
+              className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition cursor-pointer lg:hidden"
+              aria-label="Close sidebar"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          )}
         </div>
 
         {/* Navigation List */}
