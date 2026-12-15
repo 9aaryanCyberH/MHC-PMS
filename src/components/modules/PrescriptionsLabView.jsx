@@ -224,7 +224,7 @@ export const PrescriptionsLabView = () => {
                           <span className="font-bold text-slate-800">{med.name}</span>
                           <span className="text-[10px] text-slate-500 block">{med.strength}</span>
                         </td>
-                        <td className="py-3 px-3 font-semibold text-slate-700">{med.dosage}</td>
+                        <td className="py-3 px-3 font-semibold text-slate-700 whitespace-nowrap">{med.dosage}</td>
                         <td className="py-3 px-3 text-slate-600">{med.frequency}</td>
                         <td className="py-3 px-3 font-medium text-slate-800">{med.duration}</td>
                         <td className="py-3 px-3 text-slate-600 italic">{med.instructions}</td>

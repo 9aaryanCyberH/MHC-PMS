@@ -480,8 +480,8 @@ export const DashboardView = () => {
 
               <div className="space-y-2">
                 {recentPrescription.medicines.map((med, idx) => (
-                  <div key={idx} className="p-2.5 rounded-xl bg-slate-50 border border-slate-100 text-xs flex items-start justify-between">
-                    <div>
+                  <div key={idx} className="p-2.5 rounded-xl bg-slate-50 border border-slate-100 text-xs flex items-start justify-between gap-3">
+                    <div className="min-w-0 flex-1">
                       <p className="font-bold text-slate-800">{med.name} <span className="font-normal text-slate-500">({med.strength})</span></p>
                       <p className="text-[10px] text-slate-500 mt-0.5">{med.frequency} • {med.duration}</p>
                     </div>
@@ -519,9 +519,9 @@ export const DashboardView = () => {
               {/* PHQ-9 Snapshot */}
               {phq9Record && (
                 <div className="p-3 rounded-2xl bg-teal-50/60 border border-teal-100">
-                  <div className="flex items-center justify-between">
+                  <div className="flex items-center justify-between gap-2">
                     <span className="font-bold text-teal-950">PHQ-9 Depression Index</span>
-                    <span className="text-[10px] font-bold px-2 py-0.5 bg-teal-100 text-teal-800 rounded-full">Score 4/27</span>
+                    <span className="text-[10px] font-bold px-2 py-0.5 bg-teal-100 text-teal-800 rounded-full whitespace-nowrap shrink-0">Score 4/27</span>
                   </div>
                   <p className="text-[11px] text-teal-800 mt-1">{phq9Record.resultSummary}</p>
                 </div>
@@ -530,9 +530,9 @@ export const DashboardView = () => {
               {/* Thyroid Panel Snapshot */}
               {thyroidRecord && (
                 <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200/80">
-                  <div className="flex items-center justify-between">
+                  <div className="flex items-center justify-between gap-2">
                     <span className="font-bold text-slate-900">Thyroid Profile (TSH)</span>
-                    <span className="text-[10px] font-bold px-2 py-0.5 bg-emerald-100 text-emerald-800 rounded-full">Normal</span>
+                    <span className="text-[10px] font-bold px-2 py-0.5 bg-emerald-100 text-emerald-800 rounded-full whitespace-nowrap shrink-0">Normal</span>
                   </div>
                   <p className="text-[11px] text-slate-600 mt-1">TSH: 2.18 µIU/mL • Euthyroid status confirmed.</p>
                 </div>
@@ -547,7 +547,7 @@ export const DashboardView = () => {
                 <Activity className="w-4 h-4 text-amber-500" />
                 <h3 className="text-xs font-bold text-slate-900">Baseline Vitals Telemetry</h3>
               </div>
-              <span className="text-[11px] text-emerald-700 font-semibold bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">
+              <span className="text-[11px] text-emerald-700 font-semibold bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200 whitespace-nowrap shrink-0">
                 Verified Clinical
               </span>
             </div>

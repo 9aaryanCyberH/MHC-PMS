@@ -13,7 +13,12 @@ import {
   Printer, 
   Share2,
   Sparkles,
-  X
+  X,
+  QrCode,
+  Smartphone,
+  ShieldCheck,
+  Loader2,
+  IndianRupee
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { useApp } from '../../context/AppContext';
@@ -30,7 +35,18 @@ export const BookAppointmentModal = ({ isOpen, onClose, initialData }) => {
   const [reason, setReason] = useState('Routine anxiety & mood management follow-up');
   const [confirmedData, setConfirmedData] = useState(null);
 
+  // Simulated UPI Payment Pop-out State
+  const [showUpiPopup, setShowUpiPopup] = useState(false);
+  const [upiTab, setUpiTab] = useState('qr'); // 'qr' | 'id'
+  const [selectedUpiApp, setSelectedUpiApp] = useState('Google Pay');
+  const [upiId, setUpiId] = useState('aaryan.kumar@okaxis');
+  const [isProcessingUpi, setIsProcessingUpi] = useState(false);
+  const [upiError, setUpiError] = useState('');
+
   useEffect(() => {
+    setShowUpiPopup(false);
+    setIsProcessingUpi(false);
+    setUpiError('');
     if (initialData) {
       if (initialData.doctorId) setDoctorId(initialData.doctorId);
       if (initialData.date) setDate(initialData.date);
@@ -52,7 +68,7 @@ export const BookAppointmentModal = ({ isOpen, onClose, initialData }) => {
     setStep('summary');
   };
 
-  const handleConfirmAppointment = () => {
+  const handleConfirmAppointment = (paymentRef = null) => {
     const formattedDate = new Date(date).toLocaleDateString('en-US', {
       day: 'numeric',
       month: 'long',
@@ -70,10 +86,15 @@ export const BookAppointmentModal = ({ isOpen, onClose, initialData }) => {
       type: 'In-Person Clinic Consultation',
       location: currentDoctor.roomNumber,
       reason: reason,
-      fee: currentDoctor.consultationFee
+      fee: currentDoctor.consultationFee,
+      paymentStatus: 'Paid',
+      paymentMode: upiTab === 'id' ? `UPI (${upiId})` : `UPI (${selectedUpiApp})`,
+      paymentRef: paymentRef || `UPI-SIM-${Math.floor(100000 + Math.random() * 899999)}`
     });
 
     setConfirmedData(newApt);
+    setShowUpiPopup(false);
+    setIsProcessingUpi(false);
     setStep('confirmed');
 
     try {
@@ -85,6 +106,19 @@ export const BookAppointmentModal = ({ isOpen, onClose, initialData }) => {
     } catch (err) {
       // safe fallback
     }
+  };
+
+  const handleSimulateUpiPay = () => {
+    if (upiTab === 'id' && (!upiId.trim() || !upiId.includes('@'))) {
+      setUpiError('Please enter a valid demo UPI ID (e.g. name@okaxis)');
+      return;
+    }
+    setUpiError('');
+    setIsProcessingUpi(true);
+    const simRef = `UPI-SIM-${Math.floor(100000 + Math.random() * 899999)}`;
+    setTimeout(() => {
+      handleConfirmAppointment(simRef);
+    }, 1200);
   };
 
   const handleViewAppointment = () => {
@@ -267,11 +301,14 @@ export const BookAppointmentModal = ({ isOpen, onClose, initialData }) => {
                   </button>
                   <button
                     type="button"
-                    onClick={handleConfirmAppointment}
+                    onClick={() => {
+                      setUpiError('');
+                      setShowUpiPopup(true);
+                    }}
                     className="flex items-center gap-2 px-6 py-2.5 text-xs font-bold text-slate-950 bg-amber-400 hover:bg-amber-300 rounded-xl shadow-md shadow-amber-400/20 transition cursor-pointer"
                   >
-                    <CheckCircle2 className="w-4 h-4" />
-                    <span>Confirm Appointment</span>
+                    <IndianRupee className="w-4 h-4" />
+                    <span>Proceed to Pay ₹{currentDoctor.consultationFee}</span>
                   </button>
                 </div>
               </div>
@@ -320,10 +357,18 @@ export const BookAppointmentModal = ({ isOpen, onClose, initialData }) => {
                     <span className="text-slate-500">Status:</span>
                     <Badge variant="success">Upcoming</Badge>
                   </div>
-                  <div className="flex justify-between items-center pt-1">
+                  <div className="flex justify-between items-center py-1 border-b border-slate-200/60">
                     <span className="text-slate-500">Location:</span>
                     <span className="font-medium text-slate-800">{confirmedData.location}</span>
                   </div>
+                  {confirmedData.paymentRef && (
+                    <div className="flex justify-between items-center pt-1">
+                      <span className="text-slate-500">UPI Payment Ref:</span>
+                      <span className="font-mono font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
+                        {confirmedData.paymentRef} • Paid
+                      </span>
+                    </div>
+                  )}
                 </div>
 
                 <div className="pt-4 border-t border-slate-100 flex items-center justify-center gap-3">
@@ -340,6 +385,192 @@ export const BookAppointmentModal = ({ isOpen, onClose, initialData }) => {
           </div>
         </div>
       </div>
+
+      {/* ========================================================================= */}
+      {/* MEDIUM POP-OUT WINDOW: SIMULATED UPI PAYMENT GATEWAY                      */}
+      {/* ========================================================================= */}
+      {showUpiPopup && (
+        <div
+          className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-slate-950/65 backdrop-blur-md animate-in fade-in duration-150"
+          onClick={() => !isProcessingUpi && setShowUpiPopup(false)}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="upi-payment-title"
+        >
+          <div
+            className="bg-white rounded-3xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden text-xs"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Top UPI Merchant Banner */}
+            <div className="bg-slate-950 text-white px-5 py-4 flex items-center justify-between">
+              <div>
+                <p className="text-[10px] font-bold uppercase tracking-wider text-amber-300">
+                  Aarogyam UPI Checkout
+                </p>
+                <h4 id="upi-payment-title" className="text-sm font-extrabold mt-0.5">
+                  {currentDoctor.name} • OPD Fee
+                </h4>
+              </div>
+              <div className="text-right">
+                <span className="text-[10px] text-slate-400 block">Payable</span>
+                <span className="text-lg font-black text-amber-400">₹{currentDoctor.consultationFee}</span>
+              </div>
+            </div>
+
+            <div className="p-5 space-y-4">
+              {/* Demo Notice */}
+              <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-sky-50 border border-sky-200 text-sky-900 text-[11px] font-medium">
+                <ShieldCheck className="w-4 h-4 text-sky-600 shrink-0" />
+                <span>Simulated UPI payment window — no real money will be charged.</span>
+              </div>
+
+              {/* Payment Method Tabs */}
+              <div className="grid grid-cols-2 gap-2 p-1 bg-slate-100 rounded-xl">
+                <button
+                  type="button"
+                  disabled={isProcessingUpi}
+                  onClick={() => {
+                    setUpiTab('qr');
+                    setUpiError('');
+                  }}
+                  className={`py-2 px-3 rounded-lg font-bold flex items-center justify-center gap-1.5 transition cursor-pointer ${
+                    upiTab === 'qr' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-500 hover:text-slate-800'
+                  }`}
+                >
+                  <QrCode className="w-3.5 h-3.5" />
+                  <span>Scan QR / App</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={isProcessingUpi}
+                  onClick={() => {
+                    setUpiTab('id');
+                    setUpiError('');
+                  }}
+                  className={`py-2 px-3 rounded-lg font-bold flex items-center justify-center gap-1.5 transition cursor-pointer ${
+                    upiTab === 'id' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-500 hover:text-slate-800'
+                  }`}
+                >
+                  <Smartphone className="w-3.5 h-3.5" />
+                  <span>Enter UPI ID</span>
+                </button>
+              </div>
+
+              {upiTab === 'qr' ? (
+                <div className="space-y-3 text-center">
+                  {/* Simulated QR Code */}
+                  <div className="inline-flex flex-col items-center p-3.5 rounded-2xl bg-slate-50 border border-slate-200">
+                    <svg viewBox="0 0 100 100" className="w-28 h-28 text-slate-900" aria-label="Simulated UPI QR Code">
+                      <rect x="4" y="4" width="28" height="28" rx="4" fill="none" stroke="currentColor" strokeWidth="6" />
+                      <rect x="12" y="12" width="12" height="12" rx="2" fill="currentColor" />
+                      <rect x="68" y="4" width="28" height="28" rx="4" fill="none" stroke="currentColor" strokeWidth="6" />
+                      <rect x="76" y="12" width="12" height="12" rx="2" fill="currentColor" />
+                      <rect x="4" y="68" width="28" height="28" rx="4" fill="none" stroke="currentColor" strokeWidth="6" />
+                      <rect x="12" y="76" width="12" height="12" rx="2" fill="currentColor" />
+                      <rect x="42" y="10" width="8" height="8" fill="currentColor" />
+                      <rect x="54" y="18" width="8" height="8" fill="currentColor" />
+                      <rect x="40" y="38" width="10" height="10" fill="currentColor" />
+                      <rect x="54" y="42" width="10" height="10" fill="currentColor" />
+                      <rect x="12" y="44" width="12" height="8" fill="currentColor" />
+                      <rect x="74" y="46" width="14" height="8" fill="currentColor" />
+                      <rect x="44" y="60" width="10" height="10" fill="currentColor" />
+                      <rect x="62" y="64" width="12" height="12" fill="currentColor" />
+                      <rect x="80" y="72" width="12" height="16" fill="currentColor" />
+                      <rect x="44" y="80" width="14" height="10" fill="currentColor" />
+                    </svg>
+                    <span className="text-[10px] font-mono text-slate-500 mt-1.5">aarogyam.care@okicici</span>
+                  </div>
+
+                  {/* Quick UPI App Selector */}
+                  <div className="grid grid-cols-4 gap-2">
+                    {['Google Pay', 'PhonePe', 'Paytm', 'BHIM'].map(app => (
+                      <button
+                        key={app}
+                        type="button"
+                        disabled={isProcessingUpi}
+                        onClick={() => setSelectedUpiApp(app)}
+                        className={`py-2 px-1.5 rounded-xl border text-[11px] font-bold transition cursor-pointer ${
+                          selectedUpiApp === app
+                            ? 'bg-amber-50 border-amber-400 text-amber-950'
+                            : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
+                        }`}
+                      >
+                        {app}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ) : (
+                <div className="space-y-2.5">
+                  <label className="block font-semibold text-slate-700">
+                    Your UPI ID / VPA
+                  </label>
+                  <input
+                    type="text"
+                    value={upiId}
+                    disabled={isProcessingUpi}
+                    onChange={(e) => {
+                      setUpiId(e.target.value);
+                      setUpiError('');
+                    }}
+                    placeholder="e.g. yourname@okaxis"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 font-mono text-xs focus:ring-2 focus:ring-amber-400 focus:border-amber-400 outline-none"
+                  />
+                  {upiError && (
+                    <p className="text-[11px] text-rose-600 font-semibold">{upiError}</p>
+                  )}
+                  <div className="flex flex-wrap gap-1.5 pt-1">
+                    {['aaryan.kumar@okaxis', 'demo.patient@ybl', 'care@paytm'].map(sample => (
+                      <button
+                        key={sample}
+                        type="button"
+                        disabled={isProcessingUpi}
+                        onClick={() => {
+                          setUpiId(sample);
+                          setUpiError('');
+                        }}
+                        className="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 font-mono text-[10px] cursor-pointer"
+                      >
+                        {sample}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Actions */}
+              <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+                <button
+                  type="button"
+                  disabled={isProcessingUpi}
+                  onClick={() => setShowUpiPopup(false)}
+                  className="px-4 py-2.5 rounded-xl font-bold text-slate-600 hover:bg-slate-100 transition cursor-pointer disabled:opacity-50"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  disabled={isProcessingUpi}
+                  onClick={handleSimulateUpiPay}
+                  className="flex-1 py-2.5 px-4 rounded-xl font-extrabold text-white bg-emerald-600 hover:bg-emerald-500 transition cursor-pointer shadow-md shadow-emerald-600/20 flex items-center justify-center gap-2 disabled:opacity-75"
+                >
+                  {isProcessingUpi ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      <span>Verifying UPI Payment...</span>
+                    </>
+                  ) : (
+                    <>
+                      <CheckCircle2 className="w-4 h-4" />
+                      <span>Pay ₹{currentDoctor.consultationFee} (Simulate)</span>
+                    </>
+                  )}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
