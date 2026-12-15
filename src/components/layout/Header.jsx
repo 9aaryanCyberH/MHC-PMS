@@ -100,8 +100,8 @@ export const Header = ({ setIsMobileOpen }) => {
   const roleMeta = {
     patient: { label: 'Patient Portal', icon: User, badgeClass: 'text-amber-900 bg-amber-50 border-amber-300 font-semibold' },
     doctor: { label: 'Attending Doctor', icon: Stethoscope, badgeClass: 'text-emerald-700 bg-emerald-50 border-emerald-200' },
-    receptionist: { label: 'Reception Desk', icon: Building, badgeClass: 'text-sky-700 bg-sky-50 border-sky-200' },
-    admin: { label: 'System Admin', icon: Shield, badgeClass: 'text-purple-700 bg-purple-50 border-purple-200' }
+    receptionist: { label: 'Reception Desk', icon: Building, badgeClass: 'text-pink-700 bg-pink-50 border-pink-200' },
+    admin: { label: 'System Admin', icon: Shield, badgeClass: 'text-blue-700 bg-blue-50 border-blue-200' }
   };
 
   const activeRoleMeta = roleMeta[currentRole] || roleMeta.patient;
@@ -342,9 +342,9 @@ export const Header = ({ setIsMobileOpen }) => {
               </button>
               <button
                 type="button"
-                onClick={() => {
+                onClick={async () => {
                   setShowHomeLogoutConfirm(false);
-                  logout();
+                  await logout();
                   setPublicView('landing');
                 }}
                 className="px-4 py-2 rounded-xl font-bold text-white bg-rose-600 hover:bg-rose-700 transition cursor-pointer shadow-xs flex items-center gap-1.5"

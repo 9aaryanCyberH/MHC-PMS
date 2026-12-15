@@ -200,6 +200,19 @@ export const AppProvider = ({ children }) => {
   const [toast, setToast] = useState({ show: false, message: '', type: 'success', emailNotification: null });
   const toastTimerRef = useRef(null);
 
+  // Global 1.25s action loading overlay (intentionally NOT used for tab switching)
+  const [actionLoader, setActionLoader] = useState({ show: false, label: '' });
+
+  const runWithLoader = async (label, fn, duration = 1250) => {
+    setActionLoader({ show: true, label });
+    try {
+      await new Promise((resolve) => setTimeout(resolve, duration));
+      return await fn();
+    } finally {
+      setActionLoader({ show: false, label: '' });
+    }
+  };
+
   // Multi-patient profiles dictionary
   const [patientProfiles, setPatientProfiles] = useState(() => {
     const saved = localStorage.getItem('mhc_patients_data');
@@ -1297,9 +1310,11 @@ export const AppProvider = ({ children }) => {
   };
 
   const logout = () => {
-    setIsAuthenticated(false);
-    setPublicView('landing');
-    showToast('You have been logged out securely.', 'info');
+    return runWithLoader('Signing out securely...', () => {
+      setIsAuthenticated(false);
+      setPublicView('landing');
+      showToast('You have been logged out securely.', 'info');
+    }, 1250);
   };
 
   // Structured Chart 0.1.1: New Registration for Patients
@@ -1887,58 +1902,68 @@ export const AppProvider = ({ children }) => {
     if (!targetAcc) return;
 
     const nextStatus = targetAcc.status === 'Active' ? 'Deactivated' : 'Active';
-    setUserAccounts(prev => prev.map(acc =>
-      acc.id === userId ? { ...acc, status: nextStatus } : acc
-    ));
+    return runWithLoader(
+      nextStatus === 'Active' ? `Activating ${targetAcc.name}...` : `Deactivating ${targetAcc.name}...`,
+      () => {
+        setUserAccounts(prev => prev.map(acc =>
+          acc.id === userId ? { ...acc, status: nextStatus } : acc
+        ));
 
-    if (nextStatus === 'Active') {
-      showToast(
-        `Account activated successfully — ${targetAcc.name} (${targetAcc.id})`,
-        'success',
-        { emailNotification: targetAcc.email }
-      );
-    } else {
-      showToast(
-        `Account deactivated successfully — ${targetAcc.name} (${targetAcc.id})`,
-        'warning',
-        { emailNotification: targetAcc.email }
-      );
-    }
+        if (nextStatus === 'Active') {
+          showToast(
+            `Account activated successfully — ${targetAcc.name} (${targetAcc.id})`,
+            'success',
+            { emailNotification: targetAcc.email }
+          );
+        } else {
+          showToast(
+            `Account deactivated successfully — ${targetAcc.name} (${targetAcc.id})`,
+            'warning',
+            { emailNotification: targetAcc.email }
+          );
+        }
 
-    logSystemEvent(
-      'Account Status Change',
-      `Administrator toggled ${targetAcc.name} (${targetAcc.id}) status to ${nextStatus}`,
-      nextStatus === 'Active' ? 'Info' : 'Warning'
+        logSystemEvent(
+          'Account Status Change',
+          `Administrator toggled ${targetAcc.name} (${targetAcc.id}) status to ${nextStatus}`,
+          nextStatus === 'Active' ? 'Info' : 'Warning'
+        );
+      },
+      1250
     );
   };
 
   // Structured Chart 0.6.1: Cross-Clinic Data Synchronization Management
   const triggerClinicSync = (nodeId = null) => {
-    setClinicNodes(prev => prev.map(node => {
-      if (!nodeId || node.id === nodeId) {
-        return {
-          ...node,
-          status: 'Online & Synchronized',
-          lastSynced: 'Just now (Manual Sync)',
-          pendingRecords: 0
-        };
-      }
-      return node;
-    }));
-    showToast('Central and regional clinic databases synchronized successfully!');
-    logSystemEvent('Cross-Clinic Synchronization', 'All distributed nodes synchronized with central healthcare database');
+    return runWithLoader('Synchronizing clinic databases...', () => {
+      setClinicNodes(prev => prev.map(node => {
+        if (!nodeId || node.id === nodeId) {
+          return {
+            ...node,
+            status: 'Online & Synchronized',
+            lastSynced: 'Just now (Manual Sync)',
+            pendingRecords: 0
+          };
+        }
+        return node;
+      }));
+      showToast('Central and regional clinic databases synchronized successfully!');
+      logSystemEvent('Cross-Clinic Synchronization', 'All distributed nodes synchronized with central healthcare database');
+    }, 1250);
   };
 
   // Admin: Broadcast Announcement
   const broadcastAnnouncement = (announcement) => {
-    const newNotif = {
-      id: `NOTIF-${Math.floor(100 + Math.random() * 900)}`,
-      date: new Date().toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' }),
-      ...announcement
-    };
-    setBroadcastNotifications(prev => [newNotif, ...prev]);
-    showToast(`System notification broadcasted to ${announcement.audience}!`);
-    logSystemEvent('Broadcast Bulletin', `Dispatched broadcast notice: ${announcement.title}`);
+    return runWithLoader('Dispatching broadcast notice...', () => {
+      const newNotif = {
+        id: `NOTIF-${Math.floor(100 + Math.random() * 900)}`,
+        date: new Date().toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' }),
+        ...announcement
+      };
+      setBroadcastNotifications(prev => [newNotif, ...prev]);
+      showToast(`System notification broadcasted to ${announcement.audience}!`);
+      logSystemEvent('Broadcast Bulletin', `Dispatched broadcast notice: ${announcement.title}`);
+    }, 1250);
   };
 
   // Receptionist: Create Billing Invoice & Process Payment
@@ -2111,45 +2136,49 @@ export const AppProvider = ({ children }) => {
 
   // Microsoft Excel Multi-Sheet Export Engine
   const exportMasterDatabaseToExcel = () => {
-    try {
-      const allPatients = getAllPatientRecords();
-      const res = exportFullMHCWorkbook({
-        patientRecords: allPatients,
-        appointments,
-        prescriptions,
-        labRecords,
-        billingInvoices,
-        waitingVisitors,
-        userAccounts,
-        auditLogs: systemAuditLogs
-      });
-      showToast(`Master Excel workbook exported successfully (${res.fileName})!`);
-      logSystemEvent('Excel Export', `Generated multi-tab Excel spreadsheet: ${res.fileName} with 8 sheets`);
-      return res;
-    } catch (err) {
-      showToast(`Excel export error: ${err.message}`, 'error');
-      return { success: false, error: err.message };
-    }
+    return runWithLoader('Generating Master Excel DB...', () => {
+      try {
+        const allPatients = getAllPatientRecords();
+        const res = exportFullMHCWorkbook({
+          patientRecords: allPatients,
+          appointments,
+          prescriptions,
+          labRecords,
+          billingInvoices,
+          waitingVisitors,
+          userAccounts,
+          auditLogs: systemAuditLogs
+        });
+        showToast(`Master Excel workbook exported successfully (${res.fileName})!`);
+        logSystemEvent('Excel Export', `Generated multi-tab Excel spreadsheet: ${res.fileName} with 8 sheets`);
+        return res;
+      } catch (err) {
+        showToast(`Excel export error: ${err.message}`, 'error');
+        return { success: false, error: err.message };
+      }
+    }, 1250);
   };
 
   const exportCollectionToCsv = (collectionName, items) => {
-    try {
-      let exportItems = items;
-      if (collectionName === 'Patients_Registry' || collectionName === 'patient_records') {
-        exportItems = getAllPatientRecords();
+    return runWithLoader(`Exporting ${collectionName.replace(/_/g, ' ')}...`, () => {
+      try {
+        let exportItems = items;
+        if (collectionName === 'Patients_Registry' || collectionName === 'patient_records') {
+          exportItems = getAllPatientRecords();
+        }
+        const res = exportSingleCollectionToCsv(collectionName, exportItems);
+        if (res.success) {
+          showToast(`Exported ${collectionName} table to CSV (${res.fileName})!`);
+          logSystemEvent('CSV Export', `Exported ${collectionName} records to CSV format`);
+        } else {
+          showToast(res.message || 'No items to export', 'warning');
+        }
+        return res;
+      } catch (err) {
+        showToast(`Export error: ${err.message}`, 'error');
+        return { success: false, error: err.message };
       }
-      const res = exportSingleCollectionToCsv(collectionName, exportItems);
-      if (res.success) {
-        showToast(`Exported ${collectionName} table to CSV (${res.fileName})!`);
-        logSystemEvent('CSV Export', `Exported ${collectionName} records to CSV format`);
-      } else {
-        showToast(res.message || 'No items to export', 'warning');
-      }
-      return res;
-    } catch (err) {
-      showToast(`Export error: ${err.message}`, 'error');
-      return { success: false, error: err.message };
-    }
+    }, 1250);
   };
 
   // Current active user identity based on active role
@@ -2231,6 +2260,8 @@ export const AppProvider = ({ children }) => {
         toast,
         showToast,
         dismissToast,
+        actionLoader,
+        runWithLoader,
         firebaseConfig,
         firebaseSyncStatus,
         updateFirebaseConfiguration,

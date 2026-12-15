@@ -3,6 +3,7 @@ import { AppProvider, useApp } from './context/AppContext';
 import { Sidebar } from './components/layout/Sidebar';
 import { Header } from './components/layout/Header';
 import { Toast } from './components/common/Toast';
+import { ActionLoader } from './components/common/ActionLoader';
 import { LandingView } from './components/modules/LandingView';
 import { LoginView } from './components/modules/LoginView';
 import { DashboardView } from './components/modules/DashboardView';
@@ -38,6 +39,7 @@ const MainLayout = () => {
       return (
         <>
           <LandingView />
+          <ActionLoader />
           <Toast />
         </>
       );
@@ -46,6 +48,7 @@ const MainLayout = () => {
     return (
       <>
         <LoginView />
+        <ActionLoader />
         <Toast />
       </>
     );
@@ -155,6 +158,9 @@ const MainLayout = () => {
         }}
         initialData={slotToBook}
       />
+
+      {/* Global Action Loader (1.25s) */}
+      <ActionLoader />
 
       {/* Global Toast */}
       <Toast />

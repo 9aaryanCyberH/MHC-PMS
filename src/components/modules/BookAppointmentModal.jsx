@@ -118,7 +118,7 @@ export const BookAppointmentModal = ({ isOpen, onClose, initialData }) => {
     const simRef = `UPI-SIM-${Math.floor(100000 + Math.random() * 899999)}`;
     setTimeout(() => {
       handleConfirmAppointment(simRef);
-    }, 1200);
+    }, 1250);
   };
 
   const handleViewAppointment = () => {

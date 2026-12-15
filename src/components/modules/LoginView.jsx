@@ -31,7 +31,8 @@ export const LoginView = () => {
     setPublicView, 
     showToast,
     currentRole,
-    setCurrentRole
+    setCurrentRole,
+    runWithLoader
   } = useApp();
 
   // Mode: 'login' | 'signup'
@@ -62,6 +63,103 @@ export const LoginView = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [successMessage, setSuccessMessage] = useState('');
 
+  // Left card highlight slide & mouse-drag state
+  const [heroSlide, setHeroSlide] = useState(0);
+  const [dragOffset, setDragOffset] = useState(0);
+  const [isDraggingCard, setIsDraggingCard] = useState(false);
+  const dragStartXRef = React.useRef(null);
+
+  const heroSlides = [
+    {
+      lead: 'We Are',
+      brand: 'Aarogyam',
+      subBrand: 'Mental Health Care',
+      desc: 'Evidence-based clinical psychiatry, compassionate therapy, and secure 256-bit encrypted health records.'
+    },
+    {
+      lead: 'Trusted',
+      brand: '24×7 Care',
+      subBrand: 'Psychiatric Network',
+      desc: 'Connect with top psychiatrists, clinical psychologists, and neuropsychiatrists across our hospital nodes.'
+    },
+    {
+      lead: 'Unified',
+      brand: 'Digital EHR',
+      subBrand: 'Seamless Access',
+      desc: 'Book appointments, view e-prescriptions, psychometric lab scores, and manage care from one portal.'
+    }
+  ];
+  const activeSlide = heroSlides[heroSlide];
+
+  const handleCardPointerDown = (e) => {
+    if (e.target.closest('button')) return;
+    dragStartXRef.current = e.clientX;
+    setIsDraggingCard(true);
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+  };
+
+  const handleCardPointerMove = (e) => {
+    if (!isDraggingCard || dragStartXRef.current === null) return;
+    const delta = e.clientX - dragStartXRef.current;
+    setDragOffset(Math.max(-90, Math.min(90, delta)));
+  };
+
+  const handleCardPointerUp = (e) => {
+    if (!isDraggingCard || dragStartXRef.current === null) return;
+    const delta = e.clientX - dragStartXRef.current;
+    if (delta < -35) {
+      setHeroSlide((prev) => (prev + 1) % heroSlides.length);
+    } else if (delta > 35) {
+      setHeroSlide((prev) => (prev - 1 + heroSlides.length) % heroSlides.length);
+    }
+    dragStartXRef.current = null;
+    setIsDraggingCard(false);
+    setDragOffset(0);
+    e.currentTarget.releasePointerCapture?.(e.pointerId);
+  };
+
+  // Role-based portal theme: Patient = Blue, Doctor = Green, Receptionist = Pink, Admin = Blue
+  const activePortalKey = isAdminMode ? 'admin' : (currentRole || 'patient');
+  const portalThemes = {
+    patient: {
+      pageBg: 'from-amber-50 via-yellow-50/80 to-orange-50/60',
+      leftCard: 'from-amber-400 via-amber-500 to-yellow-600 shadow-[0_24px_48px_-12px_rgba(245,158,11,0.42)]',
+      heading: 'text-amber-700',
+      accentBorder: 'border-l-amber-400 focus-within:border-l-amber-500',
+      focusBorder: 'focus-within:border-l-amber-500',
+      button: 'from-amber-400 via-amber-500 to-yellow-500 hover:from-amber-500 hover:via-amber-600 hover:to-yellow-600 text-slate-950 shadow-amber-400/30',
+      link: 'text-amber-700 hover:text-amber-900'
+    },
+    doctor: {
+      pageBg: 'from-emerald-100/80 via-teal-100/70 to-sky-100',
+      leftCard: 'from-emerald-400 via-emerald-600 to-teal-700 shadow-[0_24px_48px_-12px_rgba(5,150,105,0.45)]',
+      heading: 'text-emerald-700',
+      accentBorder: 'border-l-emerald-500 focus-within:border-l-emerald-500',
+      focusBorder: 'focus-within:border-l-emerald-500',
+      button: 'from-emerald-500 via-teal-500 to-green-500 hover:from-emerald-600 hover:via-teal-600 hover:to-green-600 shadow-emerald-500/25',
+      link: 'text-emerald-700 hover:text-emerald-900'
+    },
+    receptionist: {
+      pageBg: 'from-pink-100/85 via-rose-100/70 to-purple-100',
+      leftCard: 'from-pink-400 via-rose-500 to-fuchsia-600 shadow-[0_24px_48px_-12px_rgba(219,39,119,0.42)]',
+      heading: 'text-pink-600',
+      accentBorder: 'border-l-pink-500 focus-within:border-l-pink-500',
+      focusBorder: 'focus-within:border-l-pink-500',
+      button: 'from-pink-500 via-rose-500 to-fuchsia-500 hover:from-pink-600 hover:via-rose-600 hover:to-fuchsia-600 shadow-pink-500/25',
+      link: 'text-pink-600 hover:text-pink-800'
+    },
+    admin: {
+      pageBg: 'from-sky-100 via-blue-100/80 to-indigo-100',
+      leftCard: 'from-blue-500 via-indigo-600 to-sky-600 shadow-[0_24px_48px_-12px_rgba(37,99,235,0.45)]',
+      heading: 'text-blue-600',
+      accentBorder: 'border-l-blue-500 focus-within:border-l-blue-500',
+      focusBorder: 'focus-within:border-l-blue-500',
+      button: 'from-blue-600 via-indigo-500 to-cyan-500 hover:from-blue-700 hover:via-indigo-600 hover:to-cyan-600 shadow-blue-500/25',
+      link: 'text-blue-600 hover:text-blue-800'
+    }
+  };
+  const portalTheme = portalThemes[activePortalKey] || portalThemes.patient;
+
   // Password Reset Modal
   const [showForgotModal, setShowForgotModal] = useState(false);
   const [forgotEmail, setForgotEmail] = useState('');
@@ -88,7 +186,7 @@ export const LoginView = () => {
 
     setIsLoading(true);
     try {
-      const res = await login(cleanId, cleanPass);
+      const res = await runWithLoader('Signing in to Aarogyam...', () => login(cleanId, cleanPass), 1250);
       setIsLoading(false);
 
       if (!res.success) {
@@ -129,16 +227,20 @@ export const LoginView = () => {
 
     setIsLoading(true);
     try {
-      const res = await registerAccount({
-        role: 'Patient',
-        fullName: regName.trim(),
-        email: regEmail.trim(),
-        phone: regPhone.trim(),
-        password: regPassword,
-        age: regAge,
-        gender: regGender,
-        bloodGroup: regBloodGroup
-      });
+      const res = await runWithLoader(
+        'Creating patient account...',
+        () => registerAccount({
+          role: 'Patient',
+          fullName: regName.trim(),
+          email: regEmail.trim(),
+          phone: regPhone.trim(),
+          password: regPassword,
+          age: regAge,
+          gender: regGender,
+          bloodGroup: regBloodGroup
+        }),
+        1250
+      );
       setIsLoading(false);
 
       if (!res.success) {
@@ -195,92 +297,106 @@ export const LoginView = () => {
   };
 
   return (
-    <div className="min-h-screen bg-linear-to-br from-amber-50/50 via-slate-50 to-white flex flex-col justify-between py-6 sm:py-10 px-4">
+    <div className={`min-h-screen bg-linear-to-br ${portalTheme.pageBg} flex flex-col justify-between py-6 sm:py-10 px-4 relative overflow-hidden transition-colors duration-300`}>
+      {/* Soft Pastel Ambient Backdrop Shapes */}
+      <div className="absolute -top-24 -left-24 w-96 h-96 bg-cyan-200/40 rounded-full blur-3xl pointer-events-none" />
+      <div className="absolute -bottom-24 -right-24 w-[28rem] h-[28rem] bg-indigo-200/50 rounded-full blur-3xl pointer-events-none" />
+
       {/* Top Utility Bar */}
-      <div className="max-w-5xl w-full mx-auto flex items-center justify-between pb-6">
+      <div className="max-w-4xl w-full mx-auto flex items-center justify-between pb-6 relative z-10">
         <button
           onClick={() => setPublicView('landing')}
-          className="inline-flex items-center gap-2 text-xs font-bold text-slate-700 hover:text-amber-700 bg-white/90 hover:bg-white px-3.5 py-2 rounded-xl border border-slate-200 shadow-2xs transition cursor-pointer"
+          className="inline-flex items-center gap-2 text-xs font-bold text-slate-700 hover:text-indigo-700 bg-white/90 hover:bg-white px-3.5 py-2 rounded-xl border border-white shadow-sm transition cursor-pointer"
         >
           <ArrowLeft className="w-4 h-4" />
           <span>Back to Home Page</span>
         </button>
 
-        <div className="hidden sm:flex items-center gap-2 text-[11px] font-semibold text-emerald-800 bg-emerald-50/80 px-3 py-1.5 rounded-full border border-emerald-200">
+        <div className="hidden sm:flex items-center gap-2 text-[11px] font-semibold text-emerald-800 bg-white/85 px-3 py-1.5 rounded-full border border-emerald-200/80 shadow-2xs">
           <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-          <span>DISHA & ISO 27001 Certified System</span>
+          <span>DISHA &amp; ISO 27001 Certified System</span>
         </div>
       </div>
 
-      {/* Main Split-Card Auth Container */}
-      <div className="max-w-5xl w-full mx-auto bg-white rounded-3xl sm:rounded-[28px] shadow-xl border border-amber-200/80 overflow-hidden grid grid-cols-1 lg:grid-cols-12 min-h-[640px]">
+      {/* Overlapping Dual-Card Auth Container */}
+      <div className="max-w-4xl w-full mx-auto my-auto relative z-10 flex flex-col lg:flex-row items-center justify-center">
         
-        {/* Left Column: Visual Brand & Artwork Canvas */}
-        <div className="lg:col-span-5 bg-linear-to-b from-amber-100/70 via-amber-50/60 to-slate-100/90 p-8 sm:p-10 flex flex-col justify-between border-b lg:border-b-0 lg:border-r border-amber-200/70 relative overflow-hidden">
-          
-          {/* Ambient Lighting Circles */}
-          <div className="absolute -top-16 -left-16 w-56 h-56 bg-amber-300/25 rounded-full blur-3xl pointer-events-none" />
-          <div className="absolute -bottom-16 -right-16 w-56 h-56 bg-amber-400/20 rounded-full blur-3xl pointer-events-none" />
+        {/* Left Overlapping Draggable Portal Gradient Card */}
+        <div
+          onPointerDown={handleCardPointerDown}
+          onPointerMove={handleCardPointerMove}
+          onPointerUp={handleCardPointerUp}
+          onPointerCancel={handleCardPointerUp}
+          style={{
+            transform: dragOffset ? `translateX(${dragOffset * 0.35}px)` : undefined
+          }}
+          title="Drag left or right to switch highlights"
+          className={`w-full lg:w-[44%] lg:-mr-10 z-20 rounded-2xl bg-linear-to-br ${portalTheme.leftCard} text-white p-8 sm:p-9 relative overflow-hidden min-h-[340px] lg:min-h-[440px] flex flex-col justify-between mb-[-16px] lg:mb-0 select-none cursor-grab active:cursor-grabbing ${
+            isDraggingCard ? '' : 'transition-all duration-300'
+          }`}
+        >
+          {/* Abstract Organic Curved Shapes */}
+          <div className="absolute -right-14 -bottom-16 w-64 h-64 rounded-full bg-indigo-700/40 pointer-events-none" />
+          <div className="absolute -left-16 bottom-6 w-56 h-56 rounded-full bg-cyan-300/15 pointer-events-none" />
+          <div className="absolute right-8 -top-12 w-40 h-40 rounded-full bg-white/10 pointer-events-none" />
 
-          {/* Top Brand Link */}
+          {/* Top Brand Emblem */}
           <div className="relative z-10">
-            <AarogyamLogo size="md" subtitle="Hospitals" />
+            <AarogyamLogo size="sm" variant="dark" subtitle={null} />
           </div>
 
-          {/* Center Graphic & Clinical Wellness Visual */}
-          <div className="relative z-10 py-8 my-auto space-y-6">
-            <div className="w-20 h-20 rounded-3xl bg-linear-to-tr from-amber-400 to-amber-200 p-0.5 shadow-lg shadow-amber-400/20 mx-auto flex items-center justify-center">
-              <div className="w-full h-full bg-white rounded-[22px] flex items-center justify-center">
-                <HeartPulse className="w-10 h-10 text-amber-500" />
-              </div>
-            </div>
-
-            <div className="text-center space-y-2">
-              <h3 className="font-extrabold text-xl text-slate-900 tracking-tight">
-                Holistic Mental Health Care &amp; Psychiatry
-              </h3>
-              <p className="text-xs text-slate-600 leading-relaxed max-w-xs mx-auto">
-                Evidence-based clinical psychiatry, compassionate therapy, and secure digital health records management.
-              </p>
-            </div>
-
-            {/* Healthcare Trust Badges */}
-            <div className="space-y-2.5 pt-2 max-w-xs mx-auto text-xs">
-              <div className="flex items-center gap-2.5 p-2.5 rounded-2xl bg-white/80 border border-amber-200/60 shadow-2xs">
-                <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
-                <span className="font-semibold text-slate-800 text-[11px]">256-Bit Encrypted Health Records</span>
-              </div>
-              <div className="flex items-center gap-2.5 p-2.5 rounded-2xl bg-white/80 border border-amber-200/60 shadow-2xs">
-                <Sparkles className="w-4 h-4 text-amber-600 shrink-0" />
-                <span className="font-semibold text-slate-800 text-[11px]">24x7 Emergency Psychiatric Care</span>
-              </div>
-              <div className="flex items-center gap-2.5 p-2.5 rounded-2xl bg-white/80 border border-amber-200/60 shadow-2xs">
-                <Activity className="w-4 h-4 text-sky-600 shrink-0" />
-                <span className="font-semibold text-slate-800 text-[11px]">Multi-Disciplinary Care Collaboration</span>
-              </div>
+          {/* Main Headline & Copy */}
+          <div className="relative z-10 my-auto py-6 space-y-3">
+            <h2 className="text-2xl sm:text-3xl leading-tight tracking-tight">
+              <span className="font-light text-white/90">{activeSlide.lead} </span>
+              <span className="font-extrabold text-white">{activeSlide.brand}</span>
+              <span className="block font-extrabold text-white">{activeSlide.subBrand}</span>
+            </h2>
+            <p className="text-xs text-sky-100/90 leading-relaxed max-w-xs">
+              {activeSlide.desc}
+            </p>
+            <div className="pt-2">
+              <button
+                type="button"
+                onClick={() => setPublicView('landing')}
+                className="inline-flex items-center gap-2.5 px-4 py-2 rounded-lg border border-white/60 hover:bg-white/15 text-white text-xs font-semibold transition cursor-pointer"
+              >
+                <span>Learn More</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
             </div>
           </div>
 
-          {/* Left Footer */}
-          <div className="relative z-10 pt-4 border-t border-amber-200/60 text-center text-[11px] text-slate-500 font-medium">
-            Protected Health Information • MHC-PMS Network
+          {/* Slide Indicator Bars */}
+          <div className="relative z-10 flex items-center gap-2 pt-2">
+            {heroSlides.map((_, idx) => (
+              <button
+                key={idx}
+                type="button"
+                onClick={() => setHeroSlide(idx)}
+                aria-label={`Highlight ${idx + 1}`}
+                className={`h-1 rounded-full transition-all cursor-pointer ${
+                  heroSlide === idx ? 'w-6 bg-white' : 'w-2.5 bg-white/40 hover:bg-white/70'
+                }`}
+              />
+            ))}
           </div>
         </div>
 
-        {/* Right Column: Clean Form Canvas (Parichay UI Engine) */}
-        <div className="lg:col-span-7 p-8 sm:p-12 lg:p-14 flex flex-col justify-center bg-white">
-          <div className="max-w-md mx-auto w-full">
+        {/* Right Tall White Card */}
+        <div className="w-full lg:w-[60%] bg-white rounded-2xl shadow-[0_24px_56px_-12px_rgba(15,23,42,0.14)] border border-white p-7 pt-10 sm:p-10 lg:pl-18 lg:pr-12 lg:py-12 z-10 min-h-[520px] flex flex-col justify-center">
+          <div className="max-w-sm mx-auto w-full">
 
             {/* ================================================================= */}
             {/* VIEW A: SIGN IN FORM */}
             {/* ================================================================= */}
             {authMode === 'login' && (
-              <div className="space-y-6 animate-in fade-in duration-200">
+              <div className="space-y-5 animate-in fade-in duration-200">
                 <div>
                   {/* Contextual Role Portal Badge */}
                   {isAdminMode ? (
-                    <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-purple-100 text-purple-900 border border-purple-200 text-xs font-bold mb-3 animate-in fade-in">
-                      <Shield className="w-3.5 h-3.5 text-purple-700" />
+                    <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-100 text-blue-900 border border-blue-200 text-[11px] font-bold mb-2.5">
+                      <Shield className="w-3.5 h-3.5 text-blue-700" />
                       <span>Hospital Administration Gateway</span>
                       <button
                         type="button"
@@ -288,14 +404,14 @@ export const LoginView = () => {
                           setIsAdminMode(false);
                           setCurrentRole('patient');
                         }}
-                        className="ml-1 text-purple-500 hover:text-purple-800 text-xs font-bold cursor-pointer"
+                        className="ml-1 text-blue-500 hover:text-blue-800 text-xs font-bold cursor-pointer"
                         title="Exit Admin Mode"
                       >
                         ×
                       </button>
                     </div>
                   ) : currentRole === 'doctor' ? (
-                    <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-100 text-emerald-900 border border-emerald-200 text-xs font-bold mb-3 animate-in fade-in">
+                    <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-100 text-emerald-900 border border-emerald-200 text-[11px] font-bold mb-2.5">
                       <Stethoscope className="w-3.5 h-3.5 text-emerald-700" />
                       <span>Attending Doctor Access</span>
                       <button
@@ -308,13 +424,13 @@ export const LoginView = () => {
                       </button>
                     </div>
                   ) : currentRole === 'receptionist' ? (
-                    <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-sky-100 text-sky-900 border border-sky-200 text-xs font-bold mb-3 animate-in fade-in">
-                      <Building className="w-3.5 h-3.5 text-sky-700" />
+                    <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-pink-100 text-pink-900 border border-pink-200 text-[11px] font-bold mb-2.5">
+                      <Building className="w-3.5 h-3.5 text-pink-700" />
                       <span>Reception Desk Access</span>
                       <button
                         type="button"
                         onClick={() => setCurrentRole('patient')}
-                        className="ml-1 text-sky-500 hover:text-sky-800 text-xs font-bold cursor-pointer"
+                        className="ml-1 text-pink-500 hover:text-pink-800 text-xs font-bold cursor-pointer"
                         title="General Sign In"
                       >
                         ×
@@ -322,24 +438,29 @@ export const LoginView = () => {
                     </div>
                   ) : null}
 
-                  <h1 className="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight leading-tight">
-                    {isAdminMode ? 'Admin Console' : currentRole === 'doctor' ? 'Doctor Portal' : currentRole === 'receptionist' ? 'Reception Desk' : 'Welcome'}<br />
-                    {isAdminMode || currentRole === 'doctor' || currentRole === 'receptionist' ? 'Sign in.' : 'back!'}
-                  </h1>
-                  <p className="text-sm text-slate-500 mt-2">
+                  <h1 className={`text-2xl sm:text-3xl font-extrabold ${portalTheme.heading} tracking-tight`}>
                     {isAdminMode
-                      ? 'Authenticate with hospital administrative credentials to manage system governance.'
+                      ? 'Admin Sign In'
+                      : currentRole === 'doctor'
+                      ? 'Doctor Portal'
+                      : currentRole === 'receptionist'
+                      ? 'Front Desk'
+                      : 'Hello!'}
+                  </h1>
+                  <p className="text-xs text-slate-400 mt-1.5 leading-relaxed">
+                    {isAdminMode
+                      ? 'Authenticate with administrative credentials to manage hospital governance.'
                       : currentRole === 'doctor'
                       ? 'Enter your clinical credentials to access your consultation suite.'
                       : currentRole === 'receptionist'
                       ? 'Enter your staff credentials to coordinate patient triage and admissions.'
-                      : 'Sign in to continue your healthcare journey with Aarogyam.'}
+                      : 'Sign in to continue your confidential healthcare journey with Aarogyam.'}
                   </p>
                 </div>
 
                 {/* Error Banner */}
                 {error && (
-                  <div className="p-3.5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold flex items-center gap-2.5 animate-in shake">
+                  <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold flex items-center gap-2">
                     <AlertCircle className="w-4 h-4 shrink-0 text-rose-600" />
                     <span>{error}</span>
                   </div>
@@ -347,53 +468,42 @@ export const LoginView = () => {
 
                 {/* Success Banner */}
                 {successMessage && (
-                  <div className="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold flex items-center gap-2.5">
+                  <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold flex items-center gap-2">
                     <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600" />
                     <span>{successMessage}</span>
                   </div>
                 )}
 
-                <form onSubmit={handleLoginSubmit} className="space-y-4">
-                  {/* Email address / ID Input */}
-                  <div className="space-y-1.5">
-                    <label className="block text-xs font-bold text-slate-800">
+                <form onSubmit={handleLoginSubmit} className="space-y-3.5">
+                  {/* Email / User ID Boxed Accented Input */}
+                  <div className={`rounded-lg bg-slate-100/80 border border-slate-200/70 border-l-4 ${portalTheme.accentBorder} focus-within:bg-white focus-within:shadow-md focus-within:border-slate-200 px-3.5 py-2.5 transition-all`}>
+                    <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-400">
                       {isAdminMode
                         ? 'Administrator Email or ID'
                         : currentRole === 'doctor'
-                        ? 'Doctor Email address or User ID'
+                        ? 'Doctor Email or ID'
                         : currentRole === 'receptionist'
-                        ? 'Receptionist Email or User ID'
-                        : 'Email address or User ID'}
+                        ? 'Staff Email or ID'
+                        : 'Email or User ID'}
                     </label>
-                    <div className="relative">
-                      <Mail className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
-                      <input
-                        type="text"
-                        required
-                        value={identifier}
-                        onChange={(e) => {
-                          setIdentifier(e.target.value);
-                          if (error) setError('');
-                        }}
-                        placeholder={
-                          isAdminMode
-                            ? 'Email address or Administrator ID'
-                            : currentRole === 'doctor'
-                            ? 'Email address or Doctor ID'
-                            : currentRole === 'receptionist'
-                            ? 'Email address or Staff ID'
-                            : 'Email address or User ID'
-                        }
-                        className="w-full pl-10 pr-3.5 py-3 text-xs bg-white rounded-xl border border-slate-200 focus:outline-hidden focus:ring-2 focus:ring-amber-500 focus:border-amber-500 transition text-slate-900 shadow-2xs"
-                        autoFocus
-                      />
-                    </div>
+                    <input
+                      type="text"
+                      required
+                      value={identifier}
+                      onChange={(e) => {
+                        setIdentifier(e.target.value);
+                        if (error) setError('');
+                      }}
+                      placeholder="name@mhc-pms.org or User ID"
+                      className="w-full mt-0.5 text-xs font-medium bg-transparent text-slate-900 placeholder:text-slate-400 focus:outline-hidden"
+                      autoFocus
+                    />
                   </div>
 
-                  {/* Password Input */}
-                  <div className="space-y-1.5">
+                  {/* Password Boxed Input with Inline FORGOT? */}
+                  <div className={`rounded-lg bg-slate-100/80 border border-slate-200/70 border-l-4 ${portalTheme.accentBorder} focus-within:bg-white focus-within:shadow-md focus-within:border-slate-200 px-3.5 py-2.5 transition-all`}>
                     <div className="flex items-center justify-between">
-                      <label className="block text-xs font-bold text-slate-800">
+                      <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-400">
                         Password
                       </label>
                       <button
@@ -402,13 +512,12 @@ export const LoginView = () => {
                           setError('');
                           setShowForgotModal(true);
                         }}
-                        className="text-xs text-amber-700 hover:text-amber-900 underline underline-offset-3 font-semibold cursor-pointer"
+                        className="text-[10px] font-bold uppercase tracking-wider text-slate-400 hover:text-indigo-600 transition cursor-pointer"
                       >
-                        Forgot password?
+                        Forgot?
                       </button>
                     </div>
-                    <div className="relative">
-                      <Lock className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+                    <div className="relative mt-0.5">
                       <input
                         type={showPassword ? 'text' : 'password'}
                         required
@@ -418,66 +527,57 @@ export const LoginView = () => {
                           if (error) setError('');
                         }}
                         placeholder="••••••••"
-                        className="w-full pl-10 pr-10 py-3 text-xs bg-white rounded-xl border border-slate-200 focus:outline-hidden focus:ring-2 focus:ring-amber-500 focus:border-amber-500 transition text-slate-900 shadow-2xs font-mono"
+                        className="w-full pr-8 text-xs font-medium bg-transparent text-slate-900 placeholder:text-slate-400 focus:outline-hidden font-mono"
                       />
                       <button
                         type="button"
                         onClick={() => setShowPassword(!showPassword)}
-                        className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                        className="absolute right-0 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
                         title={showPassword ? 'Hide password' : 'Show password'}
                       >
-                        {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                        {showPassword ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
                       </button>
                     </div>
                   </div>
 
-                  {/* Remember Me Checkbox */}
-                  <div className="flex items-center gap-2 pt-1">
+                  {/* Remember Me */}
+                  <div className="flex items-center gap-2 pt-0.5">
                     <input
                       type="checkbox"
                       id="rememberMe"
                       checked={rememberMe}
                       onChange={(e) => setRememberMe(e.target.checked)}
-                      className="w-4 h-4 rounded text-amber-500 focus:ring-amber-400 accent-amber-500 cursor-pointer"
+                      className="w-3.5 h-3.5 rounded text-indigo-600 focus:ring-indigo-500 accent-indigo-600 cursor-pointer"
                     />
-                    <label htmlFor="rememberMe" className="text-xs text-slate-600 font-medium cursor-pointer select-none">
+                    <label htmlFor="rememberMe" className="text-[11px] text-slate-500 font-medium cursor-pointer select-none">
                       Keep me signed in on this device
                     </label>
                   </div>
 
-                  {/* Pill Submit Button */}
+                  {/* Gradient LOGIN Button */}
                   <button
                     type="submit"
                     disabled={isLoading}
-                    className={`w-full py-3.5 px-6 rounded-full font-bold text-xs sm:text-sm shadow-md transition flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 mt-2 active:scale-[0.99] ${
-                      isAdminMode
-                        ? 'bg-purple-700 hover:bg-purple-600 text-white shadow-purple-700/25'
-                        : currentRole === 'doctor'
-                        ? 'bg-emerald-600 hover:bg-emerald-500 text-white shadow-emerald-600/25'
-                        : currentRole === 'receptionist'
-                        ? 'bg-sky-600 hover:bg-sky-500 text-white shadow-sky-600/25'
-                        : 'bg-amber-400 hover:bg-amber-300 text-slate-950 shadow-amber-400/25'
-                    }`}
+                    className={`w-full py-3 px-6 rounded-lg font-bold text-xs tracking-widest uppercase bg-linear-to-r ${portalTheme.button} ${activePortalKey === 'patient' ? 'text-slate-950' : 'text-white'} shadow-lg transition flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 mt-1`}
                   >
                     <span>
                       {isLoading
                         ? 'Signing in...'
                         : isAdminMode
-                        ? 'Log in as Admin'
+                        ? 'Login as Admin'
                         : currentRole === 'doctor'
-                        ? 'Log in as Doctor'
+                        ? 'Login as Doctor'
                         : currentRole === 'receptionist'
-                        ? 'Log in to Front Desk'
-                        : 'Log me in'}
+                        ? 'Login to Front Desk'
+                        : 'Login'}
                     </span>
-                    <ArrowRight className="w-4 h-4" />
                   </button>
                 </form>
 
-                {/* Switch to Sign Up & Dedicated Admin Login Button */}
-                <div className="pt-3 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-600">
-                  <div className="flex items-center">
-                    <span>Don't have an account?</span>
+                {/* Sign Up & Admin Toggle */}
+                <div className="pt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+                  <div>
+                    <span>Don't have account?</span>
                     <button
                       type="button"
                       onClick={() => {
@@ -485,7 +585,7 @@ export const LoginView = () => {
                         setSuccessMessage('');
                         setAuthMode('signup');
                       }}
-                      className="font-bold text-amber-700 hover:text-amber-900 underline underline-offset-3 ml-1.5 cursor-pointer"
+                      className={`font-bold ${portalTheme.link} ml-1 cursor-pointer`}
                     >
                       Sign up
                     </button>
@@ -504,22 +604,22 @@ export const LoginView = () => {
                         setCurrentRole('patient');
                       }
                     }}
-                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer border ${
+                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer border ${
                       isAdminMode
-                        ? 'bg-purple-100 text-purple-900 border-purple-300 ring-2 ring-purple-300/40 shadow-2xs'
-                        : 'bg-slate-100 hover:bg-slate-200 text-slate-700 border-slate-200'
+                        ? 'bg-blue-50 text-blue-800 border-blue-200'
+                        : 'bg-slate-50 hover:bg-slate-100 text-slate-600 border-slate-200'
                     }`}
                   >
-                    <Shield className="w-3.5 h-3.5 text-purple-600" />
-                    <span>{isAdminMode ? 'Admin Portal Active' : 'Admin Login'}</span>
+                    <Shield className="w-3 h-3 text-blue-600" />
+                    <span>{isAdminMode ? 'Admin Active' : 'Admin Login'}</span>
                   </button>
                 </div>
 
                 {/* Footer Notes */}
-                <div className="pt-6 border-t border-slate-100 flex items-center justify-center gap-3 text-[11px] text-slate-400">
-                  <a href="#terms" onClick={(e) => e.preventDefault()} className="hover:text-slate-600">Terms of Service</a>
+                <div className="pt-4 border-t border-slate-100 flex items-center justify-center gap-2.5 text-[10px] text-slate-400">
+                  <a href="#terms" onClick={(e) => e.preventDefault()} className="hover:text-slate-600">Terms</a>
                   <span>•</span>
-                  <a href="#privacy" onClick={(e) => e.preventDefault()} className="hover:text-slate-600">Privacy Policy</a>
+                  <a href="#privacy" onClick={(e) => e.preventDefault()} className="hover:text-slate-600">Privacy</a>
                   <span>•</span>
                   <span className="font-semibold text-slate-500">Helpline: 1800-599-0019</span>
                 </div>
